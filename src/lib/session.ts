@@ -1,0 +1,104 @@
+import { type Day, type Level, SET_NAMES } from "../data/programs";
+import { localDate } from "./dates";
+import type { LocalDb, SetRow, WorkoutRow } from "./db";
+import { type Lift, newRecords, type Unit } from "./metrics";
+
+/** The rest period, stored as clock times so nothing has to keep running. */
+export interface Rest { startedAt: number; endsAt: number }
+export const restLeft = (r: Rest | null, now: number) => (r ? Math.max(0, Math.ceil((r.endsAt - now) / 1000)) : 0);
+
+const stamp = () => new Date().toISOString();
+export const active = (db: LocalDb) =>
+  db.workouts.filter((w) => w.finished_at === null && !w.deleted).first();
+
+export async function startWorkout(db: LocalDb, day: Day, programId: string | null, unit: Unit): Promise<string> {
+  return db.transaction("rw", db.workouts, db.sets, db.kv, async () => {
+    const open = await active(db);
+    if (open) return open.id;
+    const now = stamp();
+    const workout: WorkoutRow = {
+      id: crypto.randomUUID(), title: day.title, program_id: programId, day_id: day.id,
+      started_at: now, finished_at: null, local_date: localDate(), deleted: false, updated_at: now, dirty: 1,
+    };
+    let position = 0;
+    const sets: SetRow[] = day.exercises.flatMap((e) => e.sets.map((s) => ({
+      id: crypto.randomUUID(), workout_id: workout.id, exercise_id: e.exerciseId, position: position++,
+      series: e.series, set_type: s.type, target: s.reps[0] === s.reps[1] ? `${s.reps[0]}` : `${s.reps[0]}-${s.reps[1]}`,
+      rest: s.rest, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: now, dirty: 1 as const,
+    })));
+    await db.workouts.add(workout);
+    await db.sets.bulkAdd(sets);
+    await db.put("rest", null);
+    return workout.id;
+  });
+}
+
+/** Saves what is typed straight away, so a crash can't lose it. */
+export async function editSet(db: LocalDb, id: string, patch: { reps?: number | null; weight?: number | null }) {
+  await db.sets.update(id, { ...patch, updated_at: stamp(), dirty: 1 });
+}
+
+/** Lifts already logged for an exercise, warm-ups left out. */
+export async function history(db: LocalDb, exerciseId: string): Promise<(Lift & { id: string; done_at: string })[]> {
+  const rows = await db.sets.where("exercise_id").equals(exerciseId)
+    .filter((s) => s.done_at !== null && !s.deleted && s.set_type !== "WRM" && s.reps !== null && s.weight !== null).toArray();
+  const workouts = await db.workouts.bulkGet([...new Set(rows.map((r) => r.workout_id))]);
+  const live = new Set(workouts.filter((w) => w && !w.deleted).map((w) => w!.id));
+  return rows.filter((r) => live.has(r.workout_id))
+    .map((r) => ({ id: r.id, weight: r.weight!, reps: r.reps!, unit: r.unit, done_at: r.done_at! }))
+    .sort((a, b) => a.done_at.localeCompare(b.done_at));
+}
+
+export async function tickSet(db: LocalDb, id: string, reps: number, weight: number, now = Date.now()): Promise<string[]> {
+  if (!Number.isInteger(reps) || reps < 0 || reps > 1000) throw new Error("Reps must be a whole number up to 1000");
+  if (!Number.isFinite(weight) || weight < 0 || weight > 5000) throw new Error("Weight must be between 0 and 5000");
+  const set = await db.sets.get(id);
+  if (!set) throw new Error("That set is gone");
+  const before = (await history(db, set.exercise_id)).filter((l) => l.id !== id);
+  const at = new Date(now).toISOString();
+  await db.transaction("rw", db.sets, db.kv, async () => {
+    await db.sets.update(id, { reps, weight, done_at: at, updated_at: at, dirty: 1 });
+    await db.put("rest", { startedAt: now, endsAt: now + set.rest * 1000 } satisfies Rest);
+  });
+  return set.set_type === "WRM" ? [] : newRecords({ weight, reps, unit: set.unit }, before);
+}
+
+export async function untickSet(db: LocalDb, id: string) {
+  await db.transaction("rw", db.sets, db.kv, async () => {
+    await db.sets.update(id, { done_at: null, updated_at: stamp(), dirty: 1 });
+    await db.put("rest", null);
+  });
+}
+
+export async function moveRest(db: LocalDb, seconds: number) {
+  await db.transaction("rw", db.kv, async () => {
+    const rest = await db.get<Rest | null>("rest", null);
+    if (rest) await db.put("rest", { ...rest, endsAt: Math.max(Date.now(), rest.endsAt + seconds * 1000) });
+  });
+}
+
+/** Keeps the ticked sets and drops the rest. */
+export async function finishWorkout(db: LocalDb, id: string) {
+  await db.transaction("rw", db.workouts, db.sets, db.kv, async () => {
+    const sets = await db.sets.where("workout_id").equals(id).toArray();
+    if (!sets.some((s) => s.done_at)) throw new Error("Log at least one set first");
+    await db.sets.bulkDelete(sets.filter((s) => !s.done_at).map((s) => s.id));
+    const now = stamp();
+    await db.workouts.update(id, { finished_at: now, updated_at: now, dirty: 1 });
+    await db.put("rest", null);
+  });
+}
+
+/** Only for a workout that was never finished, so nothing is in the cloud. */
+export async function discardWorkout(db: LocalDb, id: string) {
+  await db.transaction("rw", db.workouts, db.sets, db.kv, async () => {
+    const w = await db.workouts.get(id);
+    if (!w || w.finished_at !== null) throw new Error("Only an open workout can be discarded");
+    await db.sets.where("workout_id").equals(id).delete();
+    await db.workouts.delete(id);
+    await db.put("rest", null);
+  });
+}
+
+export interface Plan { programId: string; level: Level; startedOn: string }
+export const setName = (s: SetRow) => SET_NAMES[s.set_type] ?? s.set_type;

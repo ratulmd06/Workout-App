@@ -1,0 +1,424 @@
+import { exercise } from "./exercises";
+
+export type Level = "Beginner" | "Intermediate" | "Advanced";
+export type Style = "Physique" | "Performance" | "Show Prep";
+export type SetType = "WRM" | "WRK" | "DRP" | "RPS" | "BO";
+export const SET_NAMES: Record<SetType, string> = {
+  WRM: "Warm-up", WRK: "Working", DRP: "Drop set", RPS: "Rest-pause", BO: "Back-off",
+};
+
+export interface PlannedSet { type: SetType; reps: [number, number]; rest: number }
+export interface PlannedExercise { series: string; exerciseId: string; tempo?: string; sets: PlannedSet[] }
+export interface Day { id: string; title: string; exercises: PlannedExercise[] }
+export interface Phase { name: string; weeks: [number, number]; focus: string; days: Day[] }
+export interface Program {
+  id: string; name: string; style: Style; weeks: number; minutes: string; about: string;
+  /** The week in order, by level. "rest" is a rest day. */
+  schedule: Record<Level, string[]>;
+  phases: Record<Level, Phase[]>;
+}
+
+/*
+ * How a day is written. One exercise per line:
+ *   <series> <exercise> <sets>x<reps> [r<rest seconds>] [@<tempo>] [i|a] [=<beginner swap>] [drop|rp|bo]
+ * i: intermediate and up. a: advanced only. =x: beginners do exercise x instead.
+ * drop, rp: the last set gets that finisher for advanced lifters. bo: a lighter last set.
+ * Exercises that share a letter (B1, B2) are a superset.
+ */
+interface Source {
+  id: string; name: string; style: Style; weeks: number; minutes: string; about: string;
+  week: Record<Level, string>;
+  /** Added to the reps of the first exercise of each day in the second half. */
+  later: { focus: string; mainReps: number };
+  first: string;
+  days: Record<string, string>;
+}
+
+const SOURCES: Source[] = [
+  {
+    id: "ppl", name: "Push Pull Legs", style: "Physique", weeks: 8, minutes: "60-75",
+    about: "Groups muscles that work together. Each comes around again before the week is out.",
+    week: { Beginner: "push_a rest pull_a rest legs_a rest rest", Intermediate: "push_a pull_a legs_a rest push_b pull_b rest", Advanced: "push_a pull_a legs_a push_b pull_b legs_b rest" },
+    first: "Build clean reps, two short of failure.", later: { focus: "Heavier first lift, one rep short of failure.", mainReps: -2 },
+    days: {
+      "push_a:Push A": `A bench 4x6-8 r150 =machine_press
+B incline_db 3x8-10 r120
+C db_shoulder 3x8-10 r120 i
+D1 lateral 3x12-15 r15
+D2 cable_fly 3x12-15 r75 i
+E pushdown 3x10-12 r60 drop
+F rope_ext 2x12-15 r60 a`,
+      "pull_a:Pull A": `A row 4x6-8 r150 =chest_row
+B pulldown 3x8-10 r120
+C cable_row 3x10-12 r90
+D rear_fly 3x12-15 r60 i
+E1 curl 3x8-10 r15
+E2 face_pull 3x12-15 r60 i
+F hammer 2x10-12 r60 a drop`,
+      "legs_a:Legs A": `A squat 4x6-8 r180 =goblet
+B rdl 3x8-10 r120 =db_rdl
+C leg_press 3x10-12 r120
+D lying_curl 3x10-12 r75 rp
+E leg_ext 3x12-15 r60 i drop
+F stand_calf 4x10-12 r60 @2-1-1-1`,
+      "push_b:Push B": `A ohp 4x6-8 r150
+B incline_machine 3x8-10 r120
+C dip 3x8-12 r90
+D pec_deck 3x12-15 r60 drop
+E1 cable_lateral 3x12-15 r15
+E2 rope_ext 3x10-12 r60
+F pushdown 2x12-15 r60 a`,
+      "pull_b:Pull B": `A pullup 4x6-10 r150
+B chest_row 3x8-10 r120
+C db_row 3x10-12 r90
+D straight_pulldown 3x12-15 r60 rp
+E1 incline_curl 3x10-12 r15
+E2 bent_rear 3x12-15 r60
+F shrug 3x10-12 r60 a`,
+      "legs_b:Legs B": `A front_squat 4x6-8 r180
+B hip_thrust 3x8-10 r120
+C split_squat 3x10-12 r90
+D seated_curl 3x10-12 r75 drop
+E1 adduction 3x12-15 r15
+E2 leg_ext 3x12-15 r60
+F seat_calf 4x12-15 r60 @2-1-1-1`,
+    },
+  },
+  {
+    id: "bro", name: "Classic Bro Split", style: "Physique", weeks: 8, minutes: "60-75",
+    about: "One muscle group a day, with plenty of sets and a full week to recover.",
+    week: { Beginner: "chest rest back rest legs shoulders rest", Intermediate: "chest back rest shoulders legs arms rest", Advanced: "chest back shoulders legs arms weak rest" },
+    first: "Learn each lift and add a rep where you can.", later: { focus: "Same lifts, heavier first exercise.", mainReps: -2 },
+    days: {
+      "chest:Chest": `A incline_bench 4x6-8 r150 =machine_press
+B db_bench 3x8-10 r120
+C dip 3x8-12 r90 i
+D low_fly 3x12-15 r60
+E pec_deck 3x12-15 r60 i drop
+F pushup 2x15-20 r60 a`,
+      "back:Back": `A deadlift 3x4-6 r180 =cable_row
+B pulldown 4x8-10 r120
+C tbar_row 3x8-10 r120 i
+D db_row 3x10-12 r90
+E straight_pulldown 3x12-15 r60 i rp
+F back_ext 2x12-15 r60 a`,
+      "shoulders:Shoulders": `A db_shoulder 4x6-8 r150 =machine_shoulder
+B lateral 4x12-15 r60 drop
+C rear_fly 3x12-15 r60
+D upright_row 3x10-12 r75 i
+E face_pull 3x12-15 r60 i
+F shrug 4x10-12 r75 a`,
+      "legs:Legs": `A hack 4x6-8 r180 =leg_press
+B rdl 4x8-10 r120 =db_rdl
+C lunge 3x10-12 r90
+D1 leg_ext 3x12-15 r15 i
+D2 seated_curl 3x12-15 r75 i
+E stand_calf 4x10-12 r60 @2-1-1-1`,
+      "arms:Arms": `A1 curl 4x8-10 r15
+A2 close_bench 4x8-10 r120
+B1 incline_curl 3x10-12 r15
+B2 rope_ext 3x10-12 r75
+C1 hammer 3x10-12 r15
+C2 pushdown 3x12-15 r60 drop
+D wrist_curl 3x15-20 r45 a`,
+      "weak:Weak Point Day": `A incline_machine 4x8-10 r120
+B close_pulldown 4x8-10 r120
+C cable_lateral 4x15-20 r45 rp
+D preacher 3x10-12 r60
+E seat_calf 4x12-15 r60
+F hang_raise 3x10-15 r60`,
+    },
+  },
+  {
+    id: "arnold", name: "Golden Era Split", style: "Physique", weeks: 8, minutes: "60-80",
+    about: "Chest with back, shoulders with arms, then legs. Opposing muscles are paired in supersets.",
+    week: { Beginner: "chest_back rest sho_arms rest legs rest rest", Intermediate: "chest_back sho_arms legs rest chest_back sho_arms rest", Advanced: "chest_back sho_arms legs chest_back_2 sho_arms_2 legs_2 rest" },
+    first: "Moderate loads, short rests between paired lifts.", later: { focus: "Heavier opening pair, same short rests.", mainReps: -2 },
+    days: {
+      "chest_back:Chest and Back": `A1 bench 4x8-10 r45 =machine_press
+A2 pullup 4x6-10 r120 =pulldown
+B1 incline_db 3x8-10 r45
+B2 row 3x8-10 r120 =cable_row
+C1 db_fly 3x12-15 r15 i
+C2 straight_pulldown 3x12-15 r75 i
+D pullover 3x12-15 r60 a`,
+      "sho_arms:Shoulders and Arms": `A db_shoulder 4x8-10 r120
+B1 lateral 3x12-15 r15
+B2 bent_rear 3x12-15 r60
+C1 curl 3x8-10 r15
+C2 skull 3x8-10 r90 =pushdown
+D1 hammer 3x10-12 r15 i
+D2 rope_ext 3x10-12 r60 i drop
+E rev_curl 3x12-15 r45 a`,
+      "legs:Legs": `A squat 4x8-10 r180 =goblet
+B rdl 3x8-10 r120 =db_rdl
+C1 leg_ext 3x12-15 r15
+C2 lying_curl 3x12-15 r75
+D stand_calf 5x10-15 r45
+E hang_raise 3x10-15 r60 i`,
+      "chest_back_2:Chest and Back 2": `A1 incline_bench 4x8-10 r45
+A2 tbar_row 4x8-10 r120
+B1 dip 3x8-12 r45
+B2 close_pulldown 3x10-12 r90
+C1 cable_fly 3x12-15 r15
+C2 db_row 3x10-12 r75
+D pullover 3x12-15 r60 rp`,
+      "sho_arms_2:Shoulders and Arms 2": `A ohp 4x6-8 r150
+B1 cable_lateral 4x12-15 r15
+B2 rear_fly 4x12-15 r60
+C1 incline_curl 3x10-12 r15
+C2 close_bench 3x8-10 r90
+D1 cable_curl 3x12-15 r15
+D2 pushdown 3x12-15 r60 drop`,
+      "legs_2:Legs 2": `A front_squat 4x8-10 r180
+B leg_press 3x12-15 r120 drop
+C good_morning 3x10-12 r90
+D1 lunge 3x10-12 r15
+D2 seated_curl 3x12-15 r75
+E seat_calf 5x12-15 r45`,
+    },
+  },
+  {
+    id: "powerbuild", name: "Powerbuilding", style: "Performance", weeks: 8, minutes: "70-90",
+    about: "Heavy squat, bench, deadlift and press first, then bodybuilding work.",
+    week: { Beginner: "squat rest bench rest dead rest rest", Intermediate: "squat bench rest dead press rest rest", Advanced: "squat bench rest dead press pump rest" },
+    first: "Sets of five with a rep or two in hand.", later: { focus: "Triples. Stop when bar speed drops.", mainReps: -2 },
+    days: {
+      "squat:Squat Day": `A squat 5x4-6 r210 bo
+B rdl 3x6-8 r150 =db_rdl
+C leg_press 3x10-12 r120
+D leg_ext 3x12-15 r60 i drop
+E stand_calf 4x10-12 r60
+F ab_wheel 3x8-12 r60 i`,
+      "bench:Bench Day": `A bench 5x4-6 r210 bo
+B row 4x6-8 r120 =chest_row
+C incline_db 3x8-10 r90
+D lateral 3x12-15 r60 i
+E pushdown 3x10-12 r60
+F curl 3x10-12 r60 i`,
+      "dead:Deadlift Day": `A deadlift 4x4-6 r240 bo =trap_dead
+B pause_squat 3x5-7 r150 i
+C pulldown 4x8-10 r90
+D seated_curl 3x10-12 r75
+E hammer 3x10-12 r60 i
+F cable_crunch 3x12-15 r60`,
+      "press:Press Day": `A ohp 5x4-6 r180 bo
+B close_bench 4x6-8 r150
+C pullup 4x6-10 r120
+D rear_fly 3x12-15 r60
+E1 rope_ext 3x10-12 r15
+E2 db_curl 3x10-12 r60`,
+      "pump:Pump Day": `A machine_press 3x10-12 r90
+B cable_row 3x10-12 r90
+C hack 3x12-15 r120
+D1 cable_lateral 3x15-20 r15
+D2 face_pull 3x15-20 r60
+E1 preacher 3x12-15 r15
+E2 pushdown 3x12-15 r60 drop`,
+    },
+  },
+  {
+    id: "athletic", name: "Athletic Strength", style: "Performance", weeks: 6, minutes: "60-75",
+    about: "Jumps and throws while fresh, then strength, then conditioning.",
+    week: { Beginner: "lower_power rest upper_power rest full rest rest", Intermediate: "lower_power upper_power rest full lower_str rest rest", Advanced: "lower_power upper_power rest lower_str upper_str full rest" },
+    first: "Move fast. Leave three reps in hand on jumps and cleans.", later: { focus: "Heavier strength work, same speed.", mainReps: 0 },
+    days: {
+      "lower_power:Lower Power": `A box_jump 4x3-5 r90
+B trap_dead 4x4-6 r180
+C split_squat 3x8-10 r90
+D kb_swing 3x12-15 r75
+E seated_curl 3x8-10 r75 i
+F pallof 3x10-12 r45`,
+      "upper_power:Upper Power": `A med_slam 4x5-6 r75
+B push_press 4x4-6 r150 =db_shoulder
+C pullup 4x5-8 r120 =pulldown
+D db_bench 3x8-10 r90
+E face_pull 3x12-15 r60 i
+F carry 3x40-60 r90`,
+      "full:Full Body Engine": `A power_clean 5x2-4 r120 =kb_swing
+B front_squat 3x5-7 r150 =goblet
+C dip 3x8-12 r90 i
+D cable_row 3x8-10 r90
+E sled 5x30-40 r75
+F hang_raise 3x8-12 r60`,
+      "lower_str:Lower Strength": `A jump_squat 3x4-5 r90
+B box_squat 5x3-5 r180
+C rdl 3x6-8 r120
+D stepup 3x8-10 r75
+E tib 3x15-20 r45
+F seat_calf 3x12-15 r45`,
+      "upper_str:Upper Strength": `A pause_bench 5x3-5 r180
+B row 4x5-7 r120
+C ohp 3x6-8 r120
+D chinup 3x6-10 r90
+E1 bent_rear 3x12-15 r15
+E2 hammer 3x10-12 r60`,
+    },
+  },
+  {
+    id: "short", name: "45 Minutes Flat", style: "Performance", weeks: 6, minutes: "35-45",
+    about: "Short sessions built on supersets, for busy weeks.",
+    week: { Beginner: "upper rest lower rest full rest rest", Intermediate: "upper lower rest full upper_2 rest rest", Advanced: "upper lower full rest upper_2 lower_2 rest" },
+    first: "Keep rests honest. Move straight between paired lifts.", later: { focus: "Same clock, heavier opening pair.", mainReps: -2 },
+    days: {
+      "upper:Upper": `A1 db_bench 3x8-10 r30
+A2 db_row 3x8-10 r75
+B1 machine_shoulder 3x10-12 r30
+B2 pulldown 3x10-12 r60
+C1 db_curl 3x10-12 r15 i
+C2 pushdown 3x10-12 r45 i drop`,
+      "lower:Lower": `A squat 3x8-10 r120 =goblet
+B1 db_rdl 3x10-12 r30
+B2 lunge 3x10-12 r75
+C1 leg_ext 3x12-15 r15 i
+C2 lying_curl 3x12-15 r45 i
+D stand_calf 3x12-15 r30`,
+      "full:Full Body": `A trap_dead 3x6-8 r120
+B1 incline_db 3x8-10 r30
+B2 chest_row 3x8-10 r60
+C1 leg_press 3x12-15 r30
+C2 lateral 3x12-15 r45
+D cable_crunch 2x12-15 r30 i`,
+      "upper_2:Upper 2": `A1 incline_machine 3x8-10 r30
+A2 cable_row 3x8-10 r75
+B1 cable_fly 3x12-15 r15
+B2 face_pull 3x12-15 r45
+C1 hammer 3x10-12 r15
+C2 rope_ext 3x10-12 r45 drop`,
+      "lower_2:Lower 2": `A hack 3x8-10 r120
+B1 hip_thrust 3x10-12 r30
+B2 stepup 3x10-12 r75
+C1 seated_curl 3x12-15 r15
+C2 adduction 3x12-15 r45
+D seat_calf 3x15-20 r30 rp`,
+    },
+  },
+  {
+    id: "stage", name: "Stage Ready", style: "Show Prep", weeks: 12, minutes: "65-85",
+    about: "A contest-style block: high volume, stable machines and strict tempo while you diet.",
+    week: { Beginner: "chest_delts rest back rest quads arms rest", Intermediate: "chest_delts back rest quads delts_arms hams rest", Advanced: "chest_delts back quads delts_arms hams chest_back rest" },
+    first: "Hold on to strength while calories drop.", later: { focus: "More reps and more control. Loads you can own.", mainReps: 2 },
+    days: {
+      "chest_delts:Chest and Side Delts": `A incline_machine 4x8-10 r120 @3-1-1-0
+B db_bench 3x8-10 r120
+C low_fly 3x12-15 r60 @3-0-1-1
+D pec_deck 3x12-15 r60 i drop
+E cable_lateral 4x12-15 r45 rp
+F cable_crunch 3x12-15 r45 i`,
+      "back:Back": `A pulldown 4x8-10 r120 @3-0-1-1
+B chest_row 4x8-10 r120
+C db_row 3x10-12 r90 i
+D close_pulldown 3x10-12 r75
+E straight_pulldown 3x12-15 r60 i drop
+F back_ext 3x12-15 r60 a`,
+      "quads:Quads and Calves": `A hack 4x8-10 r180 @3-1-1-0 =leg_press
+B split_squat 3x10-12 r90
+C leg_press 3x12-15 r120 i drop
+D leg_ext 4x12-15 r60 @2-0-1-1 rp
+E stand_calf 4x10-12 r60 @2-1-1-1
+F adduction 3x12-15 r45 i`,
+      "arms:Arms": `A1 cable_curl 3x10-12 r15
+A2 pushdown 3x10-12 r75
+B1 incline_curl 3x10-12 r15
+B2 rope_ext 3x10-12 r75
+C lateral 3x12-15 r45`,
+      "delts_arms:Delts and Arms": `A machine_shoulder 4x8-10 r120
+B lateral 4x12-15 r45 drop
+C rear_fly 4x12-15 r45
+D1 preacher 3x10-12 r15
+D2 pushdown 3x10-12 r60
+E1 hammer 3x10-12 r15
+E2 rope_ext 3x12-15 r60 a`,
+      "hams:Hamstrings and Glutes": `A seated_curl 4x8-10 r90 @3-0-1-1
+B rdl 4x8-10 r120 @3-1-1-0
+C hip_thrust 3x10-12 r90
+D lying_curl 3x12-15 r60 drop
+E abduction 3x15-20 r45
+F hang_raise 3x10-15 r45`,
+      "chest_back:Upper Detail": `A machine_press 3x10-12 r90
+B cable_row 3x10-12 r90
+C1 cable_fly 3x12-15 r15
+C2 straight_pulldown 3x12-15 r60
+D1 cable_lateral 3x15-20 r15
+D2 face_pull 3x15-20 r45
+E seat_calf 4x15-20 r45`,
+    },
+  },
+];
+
+export const LEVELS: Level[] = ["Beginner", "Intermediate", "Advanced"];
+
+function parseDay(id: string, title: string, text: string, level: Level, mainReps: number): Day {
+  const rank = LEVELS.indexOf(level);
+  const exercises: PlannedExercise[] = [];
+  text.split("\n").forEach((line, index) => {
+    const [series, name, scheme, ...marks] = line.trim().split(/\s+/);
+    const match = /^(\d+)x(\d+)-(\d+)$/.exec(scheme ?? "");
+    if (!match) throw new Error(`Bad line in ${id}: ${line}`);
+    let exerciseId = name;
+    let rest = 90;
+    let tempo: string | undefined;
+    let finisher: SetType | undefined;
+    let minRank = 0;
+    for (const mark of marks) {
+      if (/^r\d+$/.test(mark)) rest = Number(mark.slice(1));
+      else if (mark[0] === "@") tempo = mark.slice(1);
+      else if (mark[0] === "=") { if (rank === 0) exerciseId = mark.slice(1); }
+      else if (mark === "i") minRank = 1;
+      else if (mark === "a") minRank = 2;
+      else if (mark === "drop") finisher = "DRP";
+      else if (mark === "rp") finisher = "RPS";
+      else if (mark === "bo") finisher = "BO";
+      else throw new Error(`Unknown mark "${mark}" in ${id}: ${line}`);
+    }
+    if (rank < minRank) return;
+    exercise(exerciseId); // throws when the name is wrong
+    const shift = index === 0 ? mainReps : 0;
+    const reps: [number, number] = [Number(match[2]) + shift, Number(match[3]) + shift];
+    const count = Math.max(2, Number(match[1]) - (rank === 0 ? 1 : 0));
+    const sets: PlannedSet[] = [];
+    const warmups = index === 0 && Number(match[2]) >= 4 ? (rank === 0 ? 1 : 2) : 0;
+    for (let i = 0; i < warmups; i++) sets.push({ type: "WRM", reps: i === 0 ? [10, 10] : [5, 5], rest: 60 });
+    for (let i = 0; i < count; i++) sets.push({ type: "WRK", reps, rest });
+    if (finisher === "BO" && rank > 0) sets[sets.length - 1] = { type: "BO", reps: [reps[0] + 4, reps[1] + 4], rest };
+    else if (finisher && finisher !== "BO" && rank === 2) sets.push({ type: finisher, reps: [6, 12], rest });
+    exercises.push({ series, exerciseId, tempo, sets });
+  });
+  // A lone "D1" or "D2" is no superset once its partner is above this level.
+  for (const e of exercises) {
+    const letter = e.series[0];
+    if (exercises.filter((o) => o.series[0] === letter).length === 1) e.series = letter;
+  }
+  return { id, title, exercises };
+}
+
+function build(src: Source): Program {
+  const days = new Map(Object.entries(src.days).map(([key, text]) => {
+    const [id, title] = key.split(":");
+    return [id, { title, text }] as const;
+  }));
+  const half = Math.ceil(src.weeks / 2);
+  const schedule = {} as Program["schedule"];
+  const phases = {} as Program["phases"];
+  for (const level of LEVELS) {
+    const order = src.week[level].split(" ");
+    if (order.length !== 7) throw new Error(`${src.id} ${level} needs seven days`);
+    schedule[level] = order;
+    const ids = [...new Set(order.filter((d) => d !== "rest"))];
+    const make = (mainReps: number) => ids.map((id) => {
+      const day = days.get(id);
+      if (!day) throw new Error(`${src.id} has no day ${id}`);
+      return parseDay(id, day.title, day.text, level, mainReps);
+    });
+    phases[level] = [
+      { name: "Phase 1", weeks: [1, half], focus: src.first, days: make(0) },
+      { name: "Phase 2", weeks: [half + 1, src.weeks], focus: src.later.focus, days: make(src.later.mainReps) },
+    ];
+  }
+  const { id, name, style, weeks, minutes, about } = src;
+  return { id, name, style, weeks, minutes, about, schedule, phases };
+}
+
+export const PROGRAMS: Program[] = SOURCES.map(build);
+export const program = (id: string) => PROGRAMS.find((p) => p.id === id);
+export const daysPerWeek = (p: Program, level: Level) => p.schedule[level].filter((d) => d !== "rest").length;

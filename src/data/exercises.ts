@@ -1,0 +1,104 @@
+export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string }
+
+// id | name | primary muscle | secondary muscles | equipment
+const TABLE = `
+bench|Barbell Bench Press|Chest|Triceps,Shoulders|Barbell
+incline_bench|Incline Barbell Press|Chest|Shoulders,Triceps|Barbell
+close_bench|Close-Grip Bench Press|Triceps|Chest,Shoulders|Barbell
+pause_bench|Paused Bench Press|Chest|Triceps,Shoulders|Barbell
+db_bench|Dumbbell Bench Press|Chest|Triceps,Shoulders|Dumbbell
+incline_db|Incline Dumbbell Press|Chest|Shoulders,Triceps|Dumbbell
+machine_press|Machine Chest Press|Chest|Triceps,Shoulders|Machine
+incline_machine|Incline Machine Press|Chest|Shoulders,Triceps|Machine
+cable_fly|Cable Fly|Chest|Shoulders|Cable
+low_fly|Low-to-High Cable Fly|Chest|Shoulders|Cable
+pec_deck|Pec Deck|Chest||Machine
+db_fly|Dumbbell Fly|Chest|Shoulders|Dumbbell
+dip|Dip|Chest|Triceps,Shoulders|Bodyweight
+pushup|Push-Up|Chest|Triceps,Core|Bodyweight
+pullover|Dumbbell Pullover|Chest|Back|Dumbbell
+deadlift|Deadlift|Back|Glutes,Hamstrings,Traps|Barbell
+row|Barbell Row|Back|Biceps,Rear Delts|Barbell
+db_row|One-Arm Dumbbell Row|Back|Biceps,Rear Delts|Dumbbell
+chest_row|Chest-Supported Row|Back|Rear Delts,Biceps|Machine
+cable_row|Seated Cable Row|Back|Biceps,Rear Delts|Cable
+tbar_row|T-Bar Row|Back|Biceps,Traps|Plate loaded
+pullup|Pull-Up|Back|Biceps|Bodyweight
+chinup|Chin-Up|Back|Biceps|Bodyweight
+pulldown|Lat Pulldown|Back|Biceps|Cable
+close_pulldown|Close-Grip Pulldown|Back|Biceps|Cable
+straight_pulldown|Straight-Arm Pulldown|Back|Triceps|Cable
+rack_pull|Rack Pull|Back|Traps,Glutes|Barbell
+back_ext|Back Extension|Lower Back|Glutes,Hamstrings|Bodyweight
+shrug|Dumbbell Shrug|Traps|Forearms|Dumbbell
+ohp|Overhead Press|Shoulders|Triceps,Core|Barbell
+push_press|Push Press|Shoulders|Triceps,Quads|Barbell
+db_shoulder|Seated Dumbbell Press|Shoulders|Triceps|Dumbbell
+machine_shoulder|Machine Shoulder Press|Shoulders|Triceps|Machine
+lateral|Dumbbell Lateral Raise|Shoulders|Traps|Dumbbell
+cable_lateral|Cable Lateral Raise|Shoulders|Traps|Cable
+front_raise|Cable Front Raise|Shoulders|Chest|Cable
+rear_fly|Reverse Pec Deck|Rear Delts|Back|Machine
+bent_rear|Bent-Over Rear Delt Raise|Rear Delts|Back|Dumbbell
+face_pull|Face Pull|Rear Delts|Traps|Cable
+upright_row|Cable Upright Row|Shoulders|Traps|Cable
+pushdown|Triceps Pushdown|Triceps||Cable
+rope_ext|Overhead Rope Extension|Triceps||Cable
+skull|EZ-Bar Skull Crusher|Triceps||Barbell
+db_ext|Overhead Dumbbell Extension|Triceps||Dumbbell
+bench_dip|Bench Dip|Triceps|Chest|Bodyweight
+curl|EZ-Bar Curl|Biceps|Forearms|Barbell
+db_curl|Dumbbell Curl|Biceps|Forearms|Dumbbell
+incline_curl|Incline Dumbbell Curl|Biceps|Forearms|Dumbbell
+hammer|Hammer Curl|Biceps|Forearms|Dumbbell
+preacher|Preacher Curl|Biceps|Forearms|Machine
+cable_curl|Cable Curl|Biceps|Forearms|Cable
+rev_curl|Reverse Curl|Forearms|Biceps|Barbell
+wrist_curl|Wrist Curl|Forearms||Dumbbell
+squat|Back Squat|Quads|Glutes,Core|Barbell
+front_squat|Front Squat|Quads|Core,Glutes|Barbell
+pause_squat|Paused Squat|Quads|Glutes,Core|Barbell
+box_squat|Box Squat|Quads|Glutes,Hamstrings|Barbell
+goblet|Goblet Squat|Quads|Glutes,Core|Dumbbell
+hack|Hack Squat|Quads|Glutes|Machine
+leg_press|Leg Press|Quads|Glutes|Machine
+leg_ext|Leg Extension|Quads||Machine
+split_squat|Bulgarian Split Squat|Quads|Glutes|Dumbbell
+lunge|Walking Lunge|Quads|Glutes,Hamstrings|Dumbbell
+stepup|Dumbbell Step-Up|Quads|Glutes|Dumbbell
+rdl|Romanian Deadlift|Hamstrings|Glutes,Lower Back|Barbell
+db_rdl|Dumbbell Romanian Deadlift|Hamstrings|Glutes,Lower Back|Dumbbell
+lying_curl|Lying Leg Curl|Hamstrings||Machine
+seated_curl|Seated Leg Curl|Hamstrings||Machine
+good_morning|Good Morning|Hamstrings|Lower Back,Glutes|Barbell
+hip_thrust|Hip Thrust|Glutes|Hamstrings|Barbell
+abduction|Hip Abduction|Abductors|Glutes|Machine
+adduction|Hip Adduction|Adductors||Machine
+stand_calf|Standing Calf Raise|Calves||Machine
+seat_calf|Seated Calf Raise|Calves||Machine
+tib|Tibialis Raise|Anterior Tibialis||Bodyweight
+hang_raise|Hanging Leg Raise|Core|Hips|Bodyweight
+cable_crunch|Cable Crunch|Core||Cable
+ab_wheel|Ab Wheel Rollout|Core|Shoulders|Bodyweight
+pallof|Pallof Press|Core||Cable
+carry|Farmer Carry (steps)|Full Body|Forearms,Core|Dumbbell
+trap_dead|Trap-Bar Deadlift|Glutes|Quads,Back|Barbell
+power_clean|Power Clean|Full Body|Traps,Glutes|Barbell
+jump_squat|Jump Squat|Quads|Glutes,Calves|Bodyweight
+box_jump|Box Jump|Quads|Glutes,Calves|Bodyweight
+med_slam|Medicine Ball Slam|Full Body|Core,Back|Medicine ball
+kb_swing|Kettlebell Swing|Glutes|Hamstrings,Core|Kettlebell
+sled|Sled Push (steps)|Full Body|Quads,Glutes|Sled
+`;
+
+export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {
+  const [id, name, primary, secondary, equipment] = line.split("|");
+  return { id, name, primary, secondary: secondary ? secondary.split(",") : [], equipment };
+});
+const byId = new Map(EXERCISES.map((e) => [e.id, e]));
+
+export function exercise(id: string): Exercise {
+  const e = byId.get(id);
+  if (!e) throw new Error(`Unknown exercise: ${id}`);
+  return e;
+}
