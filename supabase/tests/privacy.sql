@@ -38,8 +38,17 @@ values ('a1000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000
 select pg_temp.log_workout(3, date_trunc('week', now())::date);
 select pg_temp.must_be((select count(*) = 4 from workouts), 'A sees their own 4 workouts');
 
+insert into records (id, kind, day, data, updated_at) values ('setting:body', 'setting', null, '{"value":1}', now());
+
 -- Person B sees and changes nothing of A's.
 set request.jwt.claim.sub = :b;
+select pg_temp.must_be((select count(*) = 0 from records), 'B sees no food, weight or settings of A');
+insert into records (id, kind, data, updated_at) values ('setting:body', 'setting', '{"value":2}', now())
+  on conflict (user_id, id) do update set data = excluded.data, updated_at = excluded.updated_at;
+select pg_temp.must_be((select count(*) = 1 and max(data ->> 'value') = '2' from records), 'both can have a setting with the same name');
+select pg_temp.must_fail($$insert into records (user_id, id, kind, data, updated_at)
+  values ('aaaaaaaa-0000-4000-8000-000000000001', 'x', 'food', '{}', now())$$, 'B adding food for A');
+select pg_temp.must_fail($$update records set user_id = 'aaaaaaaa-0000-4000-8000-000000000001'$$, 'B handing a row to A');
 select pg_temp.must_be((select count(*) = 0 from workouts), 'B sees no workouts of A');
 select pg_temp.must_be((select count(*) = 0 from sets), 'B sees no sets of A');
 select pg_temp.must_be((select count(*) = 1 from profiles), 'B sees only their own profile');
@@ -65,6 +74,9 @@ select pg_temp.must_be((select not me_hit from shared_weeks() where week_start =
 select pg_temp.log_workout(1, date_trunc('week', now())::date);
 select pg_temp.must_be((select partner_hit and me_hit from shared_weeks() where week_start = date_trunc('week', now())::date), 'both hit after B''s 4th');
 
+set request.jwt.claim.sub = :a;
+select pg_temp.must_be((select data ->> 'value' = '1' from records), 'A''s setting is untouched');
+
 -- An older edit arriving late does not overwrite a newer one.
 set request.jwt.claim.sub = :a;
 update workouts set title = 'late', updated_at = now() - interval '1 hour' where id = 'a0000000-0000-4000-8000-000000000001';
@@ -74,4 +86,5 @@ select pg_temp.must_be((select title = 'Pull' from workouts where id = 'a0000000
 set role anon;
 set request.jwt.claim.sub = '';
 select pg_temp.must_fail('select * from public.workouts', 'reading while signed out');
+select pg_temp.must_fail('select * from public.records', 'reading food while signed out');
 select pg_temp.must_fail('select * from public.shared_weeks()', 'reading the streak while signed out');

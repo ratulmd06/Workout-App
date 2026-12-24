@@ -25,7 +25,7 @@ Without any settings the app runs as a demo with two made-up people, and all dat
 
 To use real accounts:
 
-1. Create a [Supabase](https://supabase.com) project and run the files in `supabase/migrations` in its SQL editor.
+1. Create a [Supabase](https://supabase.com) project and run [`supabase/setup.sql`](supabase/setup.sql) in its SQL editor.
 2. Add the two people under Authentication, then turn off new sign-ups.
 3. Copy `.env.example` to `.env.local` and fill in the project URL and the publishable key. Never use the secret key here.
 

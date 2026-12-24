@@ -13,6 +13,6 @@ cd "$dir"
 "${as[@]}" "$bin/pg_ctl" -D "$dir/db" -w -o "-c listen_addresses='' -k $dir" -l "$dir/log" start >/dev/null
 cd - >/dev/null
 sql() { cat "$@" | psql -X -q -v ON_ERROR_STOP=1 -h "$dir" -U postgres -d postgres; }
-sql tests/shim.sql migrations/*.sql
+sql tests/shim.sql setup.sql
 sql tests/privacy.sql 2>&1 | sed 's/^.*NOTICE: *//' | grep -v '^\s*$\|must_\|^-*$\|row)\|log_workout'
 echo "Database tests passed"
