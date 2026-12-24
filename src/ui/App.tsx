@@ -1,14 +1,18 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useState } from "react";
+import { setCustomExercises } from "../data/exercises";
 import type { Cloud } from "../lib/cloud";
 import { LocalDb } from "../lib/db";
 import { DEMO_PEOPLE } from "../lib/demoCloud";
+import { noteFinishedProgram } from "../lib/plan";
+import { type CustomExercise, setSetting } from "../lib/records";
 import { active } from "../lib/session";
 import { sync } from "../lib/sync";
-import { History } from "./History";
-import { Home } from "./Home";
+import { Food } from "./Food";
 import { Logger } from "./Logger";
-import { Programs } from "./Programs";
+import { Progress } from "./Progress";
+import { WorkoutTab } from "./Train";
+import { You } from "./You";
 
 export function App({ cloud, hasLogins }: { cloud: Cloud; hasLogins: boolean }) {
   const [db, setDb] = useState<LocalDb | null | undefined>(undefined);
@@ -50,13 +54,28 @@ function SignIn({ cloud, hasLogins, onDone }: { cloud: Cloud; hasLogins: boolean
   );
 }
 
-const TABS = ["Today", "Programs", "Log"] as const;
+/** The first version kept the plan on the phone only. */
+async function moveOldPlan(db: LocalDb) {
+  const old = await db.kv.get("plan");
+  if (!old) return;
+  if (old.value && !(await db.records.get("setting:plan"))) await setSetting(db, "plan", old.value);
+  await db.kv.delete("plan");
+}
+
+const TABS = ["Workout", "Nutrition", "Dashboard", "More"] as const;
 
 function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: () => void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Today");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Workout");
   const [status, setStatus] = useState("Syncing…");
   const open = useLiveQuery(async () => (await active(db)) ?? null, [db]);
-  const waiting = useLiveQuery(() => db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).count(), [db], 0);
+  const waiting = useLiveQuery(async () => await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).count()
+    + await db.records.where("dirty").equals(1).count(), [db], 0);
+  const custom = useLiveQuery(async () => {
+    // Deleted ones keep their name, so old logs still read well.
+    const rows = await db.records.where("kind").equals("exercise").toArray();
+    setCustomExercises(rows.filter((r) => !r.deleted).map((r) => ({ id: r.id, ...(r.data as CustomExercise) })), rows.map((r) => [r.id, (r.data as CustomExercise).name]));
+    return rows.length;
+  }, [db]);
 
   const runSync = useCallback(async () => {
     if (!navigator.onLine) { setStatus("Offline. Saved on this phone"); return; }
@@ -67,7 +86,7 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
 
   useEffect(() => {
     void navigator.storage?.persist?.();
-    void runSync();
+    void moveOldPlan(db).then(runSync);
     const wake = () => { if (document.visibilityState === "visible") void runSync(); };
     const offline = () => setStatus("Offline. Saved on this phone");
     window.addEventListener("online", runSync);
@@ -80,18 +99,26 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
     };
   }, [runSync]);
 
-  if (open === undefined) return null;
-  if (open) return <Logger db={db} workout={open} onFinished={() => { setTab("Today"); void runSync(); }} />;
+  const synced = status === "Synced";
+  // Send changes a moment after the last one, so nothing waits for a restart.
+  useEffect(() => {
+    if (!waiting || !synced) return;
+    const id = setTimeout(runSync, 1500);
+    return () => clearTimeout(id);
+  }, [waiting, synced, runSync]);
+
+  if (open === undefined || custom === undefined) return null;
+  if (open) return <Logger db={db} workout={open} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} />;
   return (
     <>
       <header className="top">
-        <span role="status">{waiting > 0 && status !== "Syncing…" ? `${status} (${waiting} waiting)` : status}</span>
-        <button className="link" onClick={onSignOut}>Sign out</button>
+        <span role="status">{waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`}</span>
       </header>
       <main>
-        {tab === "Today" && <Home db={db} onBrowse={() => setTab("Programs")} />}
-        {tab === "Programs" && <Programs db={db} onChosen={() => setTab("Today")} />}
-        {tab === "Log" && <History db={db} />}
+        {tab === "Workout" && <WorkoutTab db={db} />}
+        {tab === "Nutrition" && <Food db={db} onSetUp={() => setTab("More")} />}
+        {tab === "Dashboard" && <Progress db={db} />}
+        {tab === "More" && <You db={db} cloud={cloud} onSync={runSync} onSignOut={onSignOut} />}
       </main>
       <nav className="tabs">
         {TABS.map((t) => <button key={t} aria-current={t === tab ? "page" : undefined} onClick={() => setTab(t)}>{t}</button>)}

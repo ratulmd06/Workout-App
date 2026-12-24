@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { exercise } from "../data/exercises";
+import { exerciseName } from "../data/exercises";
 import { daysPerWeek, type Level, LEVELS, type Program, PROGRAMS } from "../data/programs";
 import type { LocalDb } from "../lib/db";
+import { setSetting } from "../lib/records";
 import type { Plan } from "../lib/session";
 
 export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }) {
@@ -11,7 +12,7 @@ export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }
   if (!open) {
     return (
       <section>
-        <h1>Programs</h1>
+        <h1>Explore Programs</h1>
         <ul className="cards">
           {PROGRAMS.map((p) => (
             <li key={p.id}><button onClick={() => { setOpen(p); setPhase(0); }}>
@@ -24,7 +25,7 @@ export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }
   }
   const shown = open.phases[level][phase];
   const choose = async () => {
-    await db.put("plan", { programId: open.id, level, startedOn: new Date().toISOString() } satisfies Plan);
+    await setSetting(db, "plan", { programId: open.id, level, startedOn: new Date().toISOString() } satisfies Plan);
     onChosen();
   };
   return (
@@ -36,7 +37,7 @@ export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }
         {LEVELS.map((l) => <button key={l} aria-pressed={l === level} onClick={() => setLevel(l)}>{l}</button>)}
       </div>
       <p className="muted">{daysPerWeek(open, level)} days a week, {open.weeks} weeks, {open.minutes} minutes</p>
-      <button className="primary" onClick={choose}>Start this program</button>
+      <button className="primary" onClick={choose}>Start program</button>
       <div className="choice" role="group" aria-label="Phase">
         {open.phases[level].map((p, i) => <button key={p.name} aria-pressed={i === phase} onClick={() => setPhase(i)}>Weeks {p.weeks[0]}–{p.weeks[1]}</button>)}
       </div>
@@ -47,7 +48,7 @@ export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }
           <ol className="plain">
             {d.exercises.map((e, i) => {
               const work = e.sets.filter((s) => s.type !== "WRM");
-              return <li key={i}><b>{e.series}</b> {exercise(e.exerciseId).name}<span>{work.length} × {work[0].reps.join("–")}</span></li>;
+              return <li key={i}><b>{e.series}</b> {exerciseName(e.exerciseId)}<span>{work.length} × {work[0].reps.join("–")}</span></li>;
             })}
           </ol>
         </details>

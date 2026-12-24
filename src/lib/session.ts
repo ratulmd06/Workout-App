@@ -23,7 +23,7 @@ export async function startWorkout(db: LocalDb, day: Day, programId: string | nu
     let position = 0;
     const sets: SetRow[] = day.exercises.flatMap((e) => e.sets.map((s) => ({
       id: crypto.randomUUID(), workout_id: workout.id, exercise_id: e.exerciseId, position: position++,
-      series: e.series, set_type: s.type, target: s.reps[0] === s.reps[1] ? `${s.reps[0]}` : `${s.reps[0]}-${s.reps[1]}`,
+      series: e.series, tempo: e.tempo, set_type: s.type, target: s.reps[0] === s.reps[1] ? `${s.reps[0]}` : `${s.reps[0]}-${s.reps[1]}`,
       rest: s.rest, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: now, dirty: 1 as const,
     })));
     await db.workouts.add(workout);
@@ -61,6 +61,41 @@ export async function tickSet(db: LocalDb, id: string, reps: number, weight: num
     await db.put("rest", { startedAt: now, endsAt: now + set.rest * 1000 } satisfies Rest);
   });
   return set.set_type === "WRM" ? [] : newRecords({ weight, reps, unit: set.unit }, before);
+}
+
+/** Swaps an exercise in the open workout. Sets that are already logged stay as they were. */
+export async function swapExercise(db: LocalDb, setIds: string[], exerciseId: string) {
+  await db.transaction("rw", db.sets, async () => {
+    for (const s of await db.sets.bulkGet(setIds)) {
+      if (s && !s.done_at) await db.sets.update(s.id, { exercise_id: exerciseId, weight: null, reps: null, updated_at: stamp(), dirty: 1 });
+    }
+  });
+}
+
+export async function addSet(db: LocalDb, after: SetRow) {
+  await db.transaction("rw", db.sets, async () => {
+    const rows = await db.sets.where("workout_id").equals(after.workout_id).toArray();
+    for (const s of rows) if (s.position > after.position) await db.sets.update(s.id, { position: s.position + 1, updated_at: stamp(), dirty: 1 });
+    await db.sets.add({ ...after, id: crypto.randomUUID(), position: after.position + 1, reps: null, weight: null, done_at: null, note: "", updated_at: stamp(), dirty: 1 });
+  });
+}
+
+/** Only for a set that isn't logged. */
+export async function removeSet(db: LocalDb, id: string) {
+  await db.transaction("rw", db.sets, async () => { if (!(await db.sets.get(id))?.done_at) await db.sets.delete(id); });
+}
+
+export async function noteOn(db: LocalDb, id: string, note: string) {
+  await db.sets.update(id, { note: note.slice(0, 500), updated_at: stamp(), dirty: 1 });
+}
+
+/** Removes a finished workout everywhere. */
+export async function deleteWorkout(db: LocalDb, id: string) {
+  await db.transaction("rw", db.workouts, db.sets, async () => {
+    const patch = { deleted: true, updated_at: stamp(), dirty: 1 as const };
+    await db.workouts.update(id, patch);
+    await db.sets.where("workout_id").equals(id).modify(patch);
+  });
 }
 
 export async function untickSet(db: LocalDb, id: string) {

@@ -79,6 +79,7 @@ export class DemoCloud implements Cloud {
     return person.id;
   }
   async signOut() { localStorage.removeItem(SESSION); }
+  async changePassword() { throw new Error("The demo has no passwords"); }
   async userId() { return localStorage.getItem(SESSION); }
 
   private upsert(table: "workouts" | "sets" | "records", rows: (CloudWorkout | CloudSet | CloudRecord)[]) {

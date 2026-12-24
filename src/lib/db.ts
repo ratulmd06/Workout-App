@@ -10,7 +10,7 @@ export interface WorkoutRow {
 }
 export interface SetRow {
   id: string; workout_id: string; exercise_id: string; position: number;
-  series: string; set_type: SetType; target: string; rest: number;
+  series: string; tempo?: string; set_type: SetType; target: string; rest: number;
   reps: number | null; weight: number | null; unit: Unit;
   done_at: string | null; note?: string; deleted: boolean; updated_at: string; dirty: 0 | 1;
 }

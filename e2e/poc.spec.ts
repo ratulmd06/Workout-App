@@ -6,10 +6,10 @@ async function start(page: Page, who: "Alex" | "Sam" = "Alex") {
   await expect(page.getByRole("status")).toHaveText("Synced");
 }
 async function choose(page: Page) {
-  await page.getByRole("button", { name: "Browse programs" }).click();
-  await page.getByRole("button", { name: /Push Pull Legs/ }).click();
-  await page.getByRole("button", { name: "Start this program" }).click();
-  await page.getByRole("button", { name: "Start workout" }).click();
+  await page.getByRole("button", { name: "Explore Programs", exact: true }).click();
+  await page.getByRole("button", { name: /Push, Pull, Legs/ }).click();
+  await page.getByRole("button", { name: "Start program" }).click();
+  await page.getByRole("button", { name: "Start Workout" }).click();
 }
 async function logSet(page: Page, n: number, weight: string, reps: string) {
   const card = page.getByRole("region", { name: "Barbell Bench Press" });
@@ -35,11 +35,11 @@ test("logs a workout offline, survives a restart, and syncs later", async ({ pag
   await expect(again.getByRole("region", { name: "Barbell Bench Press" }).getByLabel("Set 3 weight")).toHaveValue("165");
   await again.getByRole("button", { name: "Finish" }).click();
   await again.getByRole("button", { name: "Save workout" }).click();
-  await expect(again.getByRole("status")).toContainText("1 waiting");
+  await expect(again.getByRole("status")).toContainText("2 waiting");
 
   await context.setOffline(false);
   await expect(again.getByRole("status")).toHaveText("Synced");
-  await again.getByRole("button", { name: "Log", exact: true }).click();
+  await again.getByRole("button", { name: /Workout Logs/ }).click();
   await expect(again.getByText("2,270 lb")).toBeVisible();
 });
 
@@ -65,13 +65,14 @@ test("two people keep separate logs and share only the streak", async ({ page })
   await page.getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByText("You: 1 of 4 workouts")).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Synced");
+  await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await page.getByRole("button", { name: "Continue as Sam" }).click();
   await expect(page.getByRole("status")).toHaveText("Synced");
   await expect(page.getByText("You: 0 of 4 workouts")).toBeVisible();
   await expect(page.getByText("Pick a program")).toBeVisible();
-  await page.getByRole("button", { name: "Log", exact: true }).click();
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
   await expect(page.locator("details")).toHaveCount(20);
   await expect(page.getByText("222")).toHaveCount(0);
 });

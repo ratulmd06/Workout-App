@@ -11,6 +11,7 @@ export interface Cloud {
   readonly demo: boolean;
   signIn(email: string, password: string): Promise<string>;
   signOut(): Promise<void>;
+  changePassword(password: string): Promise<void>;
   /** The signed-in person's id, or null. Works without a connection. */
   userId(): Promise<string | null>;
   pushWorkouts(rows: CloudWorkout[]): Promise<void>;

@@ -2,9 +2,24 @@ import { exercise } from "./exercises";
 
 export type Level = "Beginner" | "Intermediate" | "Advanced";
 export type Style = "Physique" | "Performance" | "Show Prep";
-export type SetType = "WRM" | "WRK" | "DRP" | "RPS" | "BO";
+export type SetType = "WRM" | "WRK" | "DRP" | "RPS" | "CS" | "BO" | "DNS" | "PK" | "VMA" | "MID" | "PFI";
 export const SET_NAMES: Record<SetType, string> = {
-  WRM: "Warm-up", WRK: "Working", DRP: "Drop set", RPS: "Rest-pause", BO: "Back-off",
+  WRM: "Warm-Up", WRK: "Working", DRP: "Drop", RPS: "Rest-Pause", CS: "Cluster", BO: "Back-Off",
+  DNS: "Density", PK: "Peak", VMA: "Variable Muscle Action", MID: "Mid-Range Hold + Reps", PFI: "Pre-Fatigue Hold + Reps",
+};
+
+export const SET_HELP: Record<SetType, string> = {
+  WRM: "A light set to get ready. It doesn't count toward records.",
+  WRK: "A normal hard set.",
+  DRP: "Straight after your last set, cut the weight by about 20% and keep going.",
+  RPS: "Rest 15 seconds after your last set, then do more reps with the same weight.",
+  CS: "Split a heavy set into small groups of reps with 10 to 20 seconds between them.",
+  BO: "Lower the weight after the heavy sets and do more reps.",
+  DNS: "Pick a total number of reps and reach it with as few short rests as you can.",
+  PK: "The heaviest set of the day.",
+  VMA: "Do your reps, then hold the hardest position.",
+  MID: "Hold halfway, then finish with full reps.",
+  PFI: "Hold a stretch under load until it's tough, then do as many reps as you can.",
 };
 
 export interface PlannedSet { type: SetType; reps: [number, number]; rest: number }
@@ -36,7 +51,7 @@ interface Source {
 
 const SOURCES: Source[] = [
   {
-    id: "ppl", name: "Push Pull Legs", style: "Physique", weeks: 8, minutes: "60-75",
+    id: "ppl", name: "Push, Pull, Legs", style: "Physique", weeks: 8, minutes: "60-75",
     about: "Groups muscles that work together. Each comes around again before the week is out.",
     week: { Beginner: "push_a rest pull_a rest legs_a rest rest", Intermediate: "push_a pull_a legs_a rest push_b pull_b rest", Advanced: "push_a pull_a legs_a push_b pull_b legs_b rest" },
     first: "Build clean reps, two short of failure.", later: { focus: "Heavier first lift, one rep short of failure.", mainReps: -2 },
@@ -85,7 +100,7 @@ F seat_calf 4x12-15 r60 @2-1-1-1`,
     },
   },
   {
-    id: "bro", name: "Classic Bro Split", style: "Physique", weeks: 8, minutes: "60-75",
+    id: "bro", name: "Bro Split", style: "Physique", weeks: 8, minutes: "60-75",
     about: "One muscle group a day, with plenty of sets and a full week to recover.",
     week: { Beginner: "chest rest back rest legs shoulders rest", Intermediate: "chest back rest shoulders legs arms rest", Advanced: "chest back shoulders legs arms weak rest" },
     first: "Learn each lift and add a rep where you can.", later: { focus: "Same lifts, heavier first exercise.", mainReps: -2 },
@@ -130,7 +145,7 @@ F hang_raise 3x10-15 r60`,
     },
   },
   {
-    id: "arnold", name: "Golden Era Split", style: "Physique", weeks: 8, minutes: "60-80",
+    id: "arnold", name: "Arnold Split", style: "Physique", weeks: 8, minutes: "60-80",
     about: "Chest with back, shoulders with arms, then legs. Opposing muscles are paired in supersets.",
     week: { Beginner: "chest_back rest sho_arms rest legs rest rest", Intermediate: "chest_back sho_arms legs rest chest_back sho_arms rest", Advanced: "chest_back sho_arms legs chest_back_2 sho_arms_2 legs_2 rest" },
     first: "Moderate loads, short rests between paired lifts.", later: { focus: "Heavier opening pair, same short rests.", mainReps: -2 },
@@ -179,7 +194,7 @@ E seat_calf 5x12-15 r45`,
     },
   },
   {
-    id: "powerbuild", name: "Powerbuilding", style: "Performance", weeks: 8, minutes: "70-90",
+    id: "powerbuild", name: "Power-Building", style: "Performance", weeks: 8, minutes: "70-90",
     about: "Heavy squat, bench, deadlift and press first, then bodybuilding work.",
     week: { Beginner: "squat rest bench rest dead rest rest", Intermediate: "squat bench rest dead press rest rest", Advanced: "squat bench rest dead press pump rest" },
     first: "Sets of five with a rep or two in hand.", later: { focus: "Triples. Stop when bar speed drops.", mainReps: -2 },

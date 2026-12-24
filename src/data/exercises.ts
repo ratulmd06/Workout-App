@@ -96,9 +96,25 @@ export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {
   return { id, name, primary, secondary: secondary ? secondary.split(",") : [], equipment };
 });
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
+let custom = new Map<string, Exercise>();
+let names = new Map<string, string>();
+
+/** The signed-in person's own exercises, looked up like the built-in ones. */
+export function setCustomExercises(list: Exercise[], everNamed: [string, string][]) {
+  custom = new Map(list.map((e) => [e.id, e]));
+  names = new Map(everNamed);
+}
+export const allExercises = () => [...EXERCISES, ...custom.values()].sort((a, b) => a.name.localeCompare(b.name));
+export const MUSCLES = [...new Set(EXERCISES.map((e) => e.primary))].sort();
+export const EQUIPMENT = [...new Set(EXERCISES.map((e) => e.equipment))].sort();
 
 export function exercise(id: string): Exercise {
-  const e = byId.get(id);
+  const e = findExercise(id);
   if (!e) throw new Error(`Unknown exercise: ${id}`);
   return e;
 }
+const findExercise = (id: string) => byId.get(id) ?? custom.get(id);
+/** Old logs must still open after an own exercise is deleted. */
+export const exerciseName = (id: string) => findExercise(id)?.name ?? names.get(id) ?? "Deleted exercise";
+export const exerciseInfo = (id: string): Exercise => findExercise(id)
+  ?? { id, name: names.get(id) ?? "Deleted exercise", primary: "", secondary: [], equipment: "" };

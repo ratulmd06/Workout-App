@@ -20,6 +20,10 @@ export class SupabaseCloud implements Cloud {
     localStorage.removeItem(LAST_USER);
     await this.client.auth.signOut({ scope: "local" });
   }
+  async changePassword(password: string) {
+    const { error } = await this.client.auth.updateUser({ password });
+    if (error) throw error;
+  }
   async userId() {
     // Offline with an expired session there is no user to read, but the log
     // on this phone must still open. The server checks the session on sync.

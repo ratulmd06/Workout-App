@@ -1,8 +1,13 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useState } from "react";
-import { exercise } from "../data/exercises";
+import { useEffect, useRef, useState } from "react";
+import { exerciseInfo as exercise } from "../data/exercises";
 import type { LocalDb, SetRow, WorkoutRow } from "../lib/db";
-import { discardWorkout, editSet, finishWorkout, history, moveRest, type Rest, restLeft, setName, tickSet, untickSet } from "../lib/session";
+import { toUnit } from "../lib/metrics";
+import { setting } from "../lib/records";
+import { SET_HELP } from "../data/programs";
+import { addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, tickSet, untickSet } from "../lib/session";
+import { Sheet } from "./bits";
+import { ExerciseSheet, PickExercise } from "./Train";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -31,11 +36,34 @@ function useScreenOn() {
   }, []);
 }
 
+/** iPhones only allow sound after a tap, so ticking a set opens the audio. */
+let audio: AudioContext | undefined;
+function openAudio() { audio ??= new AudioContext(); void audio.resume(); }
+function beep() {
+  if (audio?.state !== "running") return;
+  for (const at of [0, 0.25]) {
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    tone.frequency.value = 880;
+    gain.gain.value = 0.2;
+    tone.connect(gain).connect(audio.destination);
+    tone.start(audio.currentTime + at);
+    tone.stop(audio.currentTime + at + 0.15);
+  }
+}
+
 export function Logger({ db, workout, onFinished }: { db: LocalDb; workout: WorkoutRow; onFinished: () => void }) {
   const now = useNow();
   useScreenOn();
   const sets = useLiveQuery(() => db.sets.where("workout_id").equals(workout.id).sortBy("position"), [db, workout.id]);
   const rest = useLiveQuery(() => db.get<Rest | null>("rest", null), [db], null);
+  const sound = useLiveQuery(() => setting(db, "restSound", true), [db], true);
+  const resting = restLeft(rest, now) > 0;
+  const wasResting = useRef(false);
+  useEffect(() => {
+    if (wasResting.current && !resting && rest && sound) beep();
+    wasResting.current = resting;
+  }, [resting, rest, sound]);
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState<"finish" | "discard" | null>(null);
   if (!sets) return null;
@@ -99,11 +127,30 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
     const ids = new Set(sets.map((s) => s.id));
     return (await history(db, info.id)).filter((l) => !ids.has(l.id)).at(-1) ?? null;
   }, [db, info.id, sets.length]);
+  const unit = sets[0].unit;
+  const suggested = last ? Math.round(toUnit(last.weight, last.unit, unit) * 2) / 2 : null;
+  const [sheet, setSheet] = useState<"more" | "swap" | "info" | null>(null);
+  const noted = sets.find((s) => s.note) ?? sets.find((s) => s.done_at) ?? sets[0];
+  const open = sets.filter((s) => !s.done_at);
   return (
     <section className="exercise" aria-label={info.name}>
-      <h2><b>{sets[0].series}</b> {info.name}</h2>
-      <p className="muted">{info.primary}. {last ? `Last time ${last.weight} ${last.unit} × ${last.reps}` : "First time"}</p>
-      <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={last?.weight ?? null} onRecord={onRecord} />)}</ul>
+      <div className="split"><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
+      <p className="muted">{info.primary}. {sets[0].tempo && `Tempo ${sets[0].tempo}. `}{last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
+      <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} onRecord={onRecord} />)}</ul>
+      {noted.note && <p className="muted">Note: {noted.note}</p>}
+      {sheet === "more" && (
+        <Sheet title={info.name} onClose={() => setSheet(null)}>
+          <label>Note<textarea rows={3} maxLength={500} defaultValue={noted.note ?? ""} placeholder="Seat height, grip, how it felt" onChange={(e) => void noteOn(db, noted.id, e.target.value)} /></label>
+          <button onClick={() => addSet(db, sets[sets.length - 1])}>Add a set</button>
+          <button disabled={sets.length < 2 || !open.length} onClick={() => removeSet(db, open[open.length - 1].id)}>Remove the last open set</button>
+          <button disabled={!open.length} onClick={() => setSheet("swap")}>Swap for another exercise</button>
+          <button onClick={() => setSheet("info")}>History and records</button>
+          <h2>Set types here</h2>
+          {[...new Set(sets.map((s) => s.set_type))].map((t) => <p key={t}><b>{setName({ ...sets[0], set_type: t })}.</b> {SET_HELP[t]}</p>)}
+        </Sheet>
+      )}
+      {sheet === "swap" && <PickExercise onClose={() => setSheet(null)} onPick={async (id) => { await swapExercise(db, sets.map((s) => s.id), id); setSheet(null); }} />}
+      {sheet === "info" && <ExerciseSheet db={db} id={info.id} onClose={() => setSheet(null)} />}
     </section>
   );
 }
@@ -125,6 +172,7 @@ function SetLine({ db, set, number, suggested, onRecord }:
   };
   const tick = async () => {
     setError("");
+    openAudio();
     try {
       if (done) { await untickSet(db, set.id); return; }
       const w = parse(weight || hint);

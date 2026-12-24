@@ -4,6 +4,9 @@ import { PROGRAMS } from "../data/programs";
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
 import { LocalDb } from "./db";
 import { active, discardWorkout, editSet, finishWorkout, history, moveRest, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
+import { all, between, onDay, remove, save, setSetting, setting } from "./records";
+import { finishedInPlan, noteFinishedProgram } from "./plan";
+import { addSet, deleteWorkout, removeSet, swapExercise } from "./session";
 import { sync } from "./sync";
 
 class FakeCloud implements Cloud {
@@ -11,11 +14,13 @@ class FakeCloud implements Cloud {
   workouts = new Map<string, CloudWorkout>();
   sets = new Map<string, CloudSet>();
   failSets = false;
+  badId = "";
   duringPush: (() => Promise<void>) | null = null;
   private tick = Date.now();
   private at() { return new Date((this.tick += 1000)).toISOString(); }
   async signIn() { return "a"; }
   async signOut() {}
+  async changePassword() {}
   async userId() { return "a"; }
   async pushWorkouts(rows: CloudWorkout[]) {
     for (const r of rows) if (!(this.workouts.get(r.id)! && this.workouts.get(r.id)!.updated_at > r.updated_at)) this.workouts.set(r.id, { ...r, synced_at: this.at() });
@@ -28,7 +33,9 @@ class FakeCloud implements Cloud {
   async pullWorkouts(since: string) { return [...this.workouts.values()].filter((r) => r.synced_at! > since); }
   async pullSets(since: string) { return [...this.sets.values()].filter((r) => r.synced_at! > since); }
   records = new Map<string, CloudRecord>();
-  async pushRecords(rows: CloudRecord[]) { for (const r of rows) this.records.set(r.id, { ...r, synced_at: this.at() }); }
+  async pushRecords(rows: CloudRecord[]) {
+    if (rows.some((r) => r.id === this.badId)) throw Object.assign(new Error("rejected"), { code: "23514" });
+    for (const r of rows) this.records.set(r.id, { ...r, synced_at: this.at() }); }
   async pullRecords(since: string) { return [...this.records.values()].filter((r) => r.synced_at! > since); }
   async me() { return { name: "Alex", goal: 4 }; }
   async setName() {}
@@ -151,5 +158,76 @@ describe("sync", () => {
     expect((await db.workouts.get(id))?.dirty).toBe(1);
     await sync(db, cloud);
     expect(cloud.workouts.get(id)?.title).toBe("Renamed");
+  });
+  it("is not held back by one row the server refuses", async () => {
+    const bad = await save(db, "food", food, "2026-12-24");
+    const good = await save(db, "food", food, "2026-12-24");
+    cloud.badId = bad;
+    await expect(sync(db, cloud)).rejects.toThrow("rejected");
+    expect((await db.records.get(good))?.dirty).toBe(0);
+    expect((await db.records.get(bad))?.dirty).toBe(1);
+    expect(cloud.records.has(good)).toBe(true);
+  });
+  it("carries deletions to another phone", async () => {
+    const { id } = await logged();
+    await finishWorkout(db, id);
+    const f = await save(db, "food", food, "2026-12-24");
+    await sync(db, cloud);
+    const other = new LocalDb(`del${n}`);
+    await sync(other, cloud);
+    expect(await onDay(other, "food", "2026-12-24")).toHaveLength(1);
+    await remove(db, f);
+    await deleteWorkout(db, id);
+    await new Promise((r) => setTimeout(r, 5));
+    await sync(db, cloud);
+    await sync(other, cloud);
+    expect(await onDay(other, "food", "2026-12-24")).toHaveLength(0);
+    expect((await other.workouts.get(id))?.deleted).toBe(true);
+    expect(await history(other, "bench")).toHaveLength(0);
+  });
+});
+
+const food = { name: "Egg", serving: "1 large", qty: 1, hour: 8, kcal: 72, protein: 6, carbs: 0, fat: 5 };
+
+describe("records", () => {
+  it("finds entries by day and keeps kinds apart", async () => {
+    await save(db, "food", food, "2026-12-23");
+    await save(db, "food", food, "2026-12-24");
+    await save(db, "weigh", { weight: 180, unit: "lb", at: "2026-12-24T12:00:00Z" }, "2026-12-24");
+    expect(await onDay(db, "food", "2026-12-24")).toHaveLength(1);
+    expect(await between(db, "food", "2026-12-01", "2026-12-31")).toHaveLength(2);
+    expect(await all(db, "weigh")).toHaveLength(1);
+  });
+  it("replaces a setting instead of adding a second one", async () => {
+    await setSetting(db, "unit", "lb");
+    await setSetting(db, "unit", "kg");
+    expect(await setting(db, "unit", "lb")).toBe("kg");
+    expect(await db.records.count()).toBe(1);
+  });
+});
+
+describe("changing an open workout", () => {
+  it("adds, removes and swaps without touching logged sets", async () => {
+    const { id, sets } = await logged(2);
+    await addSet(db, sets[1]);
+    const rows = await db.sets.where("workout_id").equals(id).sortBy("position");
+    expect(rows).toHaveLength(sets.length + 1);
+    expect(new Set(rows.map((r) => r.position)).size).toBe(rows.length);
+    expect(rows[2].done_at).toBeNull();
+    await removeSet(db, sets[0].id);
+    expect(await db.sets.get(sets[0].id)).toBeDefined();
+    const ids = rows.filter((r) => r.exercise_id === sets[0].exercise_id).map((r) => r.id);
+    await swapExercise(db, ids, "dip");
+    expect((await db.sets.get(sets[0].id))?.exercise_id).toBe(sets[0].exercise_id);
+    expect((await db.sets.get(rows[2].id))?.exercise_id).toBe("dip");
+  });
+  it("notes a finished program once", async () => {
+    await setSetting(db, "plan", { programId: "short", level: "Beginner", startedOn: "2026-01-01T00:00:00.000Z" });
+    const at = "2026-02-01T10:00:00.000Z";
+    await db.workouts.bulkAdd(Array.from({ length: 18 }, (_, i) => ({ id: `w${i}`, title: "x", program_id: "short", day_id: "upper", started_at: at, finished_at: at, local_date: "2026-02-01", deleted: false, updated_at: at, dirty: 0 as const })));
+    expect(await finishedInPlan(db, { programId: "short", level: "Beginner", startedOn: "2026-01-01T00:00:00.000Z" })).toBe(18);
+    await noteFinishedProgram(db);
+    await noteFinishedProgram(db);
+    expect(await setting<string[]>(db, "finishedPrograms", [])).toHaveLength(1);
   });
 });

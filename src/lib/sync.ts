@@ -1,5 +1,5 @@
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
-import type { LocalDb, RecordRow, SetRow, WorkoutRow } from "./db";
+import type { LocalDb, SetRow, WorkoutRow } from "./db";
 import type { SharedWeek } from "./streak";
 
 const START = "1970-01-01T00:00:00.000Z";
@@ -17,27 +17,39 @@ function toCloudSet(s: SetRow): CloudSet {
   return { id, workout_id, exercise_id, position, set_type, unit, deleted, updated_at, note: s.note ?? "", reps: s.reps!, weight: s.weight!, done_at: s.done_at! };
 }
 
-async function push(db: LocalDb, cloud: Cloud) {
+/**
+ * Sends rows in batches. If the server rejects a batch, its rows go one by one,
+ * so a single bad row can't hold back everything else.
+ */
+async function send<T extends { id: string; updated_at: string }>(db: LocalDb, name: Synced, rows: T[], go: (rows: T[]) => Promise<void>): Promise<unknown> {
+  let rejected: unknown;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const batch = rows.slice(i, i + BATCH);
+    try {
+      await go(batch);
+      await markClean(db, name, batch);
+    } catch (error) {
+      if (!isRejection(error)) throw error;
+      for (const row of batch) {
+        try { await go([row]); await markClean(db, name, [row]); }
+        catch (e) { if (!isRejection(e)) throw e; rejected = e; }
+      }
+    }
+  }
+  return rejected;
+}
+/** Database errors carry a code. A lost connection doesn't. */
+const isRejection = (e: unknown) => typeof (e as { code?: unknown } | null)?.code === "string" && (e as { code: string }).code !== "";
+
+async function push(db: LocalDb, cloud: Cloud): Promise<unknown> {
   const workouts = await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).toArray();
-  for (let i = 0; i < workouts.length; i += BATCH) {
-    const rows = workouts.slice(i, i + BATCH);
-    await cloud.pushWorkouts(rows.map(toCloudWorkout));
-    await markClean(db, "workouts", rows);
-  }
+  const a = await send(db, "workouts", workouts, (rows) => cloud.pushWorkouts(rows.map(toCloudWorkout)));
   const finished = new Set(await db.workouts.filter((w) => w.finished_at !== null).primaryKeys());
-  const sets = await db.sets.where("dirty").equals(1)
-    .filter((s) => finished.has(s.workout_id) && s.done_at !== null).toArray();
-  for (let i = 0; i < sets.length; i += BATCH) {
-    const rows = sets.slice(i, i + BATCH);
-    await cloud.pushSets(rows.map(toCloudSet));
-    await markClean(db, "sets", rows);
-  }
+  const sets = await db.sets.where("dirty").equals(1).filter((s) => finished.has(s.workout_id) && s.done_at !== null).toArray();
+  const b = await send(db, "sets", sets, (rows) => cloud.pushSets(rows.map(toCloudSet)));
   const records = await db.records.where("dirty").equals(1).toArray();
-  for (let i = 0; i < records.length; i += BATCH) {
-    const rows = records.slice(i, i + BATCH);
-    await cloud.pushRecords(rows.map(({ dirty: _dirty, ...r }: RecordRow): CloudRecord => r));
-    await markClean(db, "records", rows);
-  }
+  const c = await send(db, "records", records, (rows) => cloud.pushRecords(rows.map(({ dirty: _dirty, ...r }): CloudRecord => r)));
+  return a ?? b ?? c;
 }
 
 type Synced = "workouts" | "sets" | "records";
@@ -83,11 +95,12 @@ let running: Promise<void> | null = null;
 /** Sends what's new, fetches what's new, and refreshes the shared streak. */
 export function sync(db: LocalDb, cloud: Cloud): Promise<void> {
   running ??= (async () => {
-    await push(db, cloud);
+    const rejected = await push(db, cloud);
     await pull(db, cloud);
     const [weeks, partner, me] = await Promise.all([cloud.sharedWeeks(), cloud.partnerName(), cloud.me()]);
     await db.put("me", me);
     await db.put("shared", { weeks, partner } satisfies SharedInfo);
+    if (rejected) throw rejected;
   })().finally(() => { running = null; });
   return running;
 }

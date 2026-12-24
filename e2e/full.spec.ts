@@ -1,0 +1,152 @@
+import { expect, type Page, test } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (e) => { throw e; });
+  await page.goto("/?demo");
+  await page.getByRole("button", { name: "Continue as Alex" }).click();
+  await expect(page.getByRole("status")).toHaveText("Synced");
+});
+const tab = (page: Page, name: string) => page.getByRole("navigation").getByRole("button", { name }).click();
+/** Nothing may stick out of a phone screen. */
+const fits = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+test("logs food, edits it, saves a meal and removes it", async ({ page }) => {
+  await tab(page, "Nutrition");
+  await expect(page.getByText(/of 2[\d,]+$/)).toBeVisible();
+  await page.getByRole("button", { name: "Search Food" }).click();
+  await page.getByLabel("Food or barcode number").fill("egg");
+  await page.getByRole("button", { name: /^Egg 1 large/ }).click();
+  await page.getByLabel(/Servings of/).fill("3");
+  await expect(page.getByText(/^216 calories/)).toBeVisible();
+  await page.getByRole("button", { name: "Log food" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("216");
+
+  await page.getByRole("button", { name: "Search Food" }).click();
+  await page.getByRole("button", { name: "Quick Cals" }).click();
+  await page.getByLabel("Protein (g)").fill("30");
+  await page.getByLabel("Fat (g)").fill("10");
+  await page.getByRole("button", { name: "Log food" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("426");
+
+  await page.getByRole("button", { name: /as a meal/ }).click();
+  await page.getByLabel("Meal name").fill("Breakfast");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: /^Egg 3 ×/ }).click();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("210");
+  await page.getByRole("button", { name: "Search Food" }).click();
+  await page.getByRole("button", { name: "Saved" }).click();
+  await page.getByRole("button", { name: /^Breakfast/ }).click();
+  await page.getByRole("button", { name: "Log food" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("636");
+  await fits(page);
+});
+
+test("packaged food search reads Open Food Facts and survives it being down", async ({ page }) => {
+  let up = true;
+  await page.route("https://world.openfoodfacts.org/**", (route) => up
+    ? route.fulfill({ json: { products: [{ product_name: "Oat Bar", brands: "Acme", nutriments: { "energy-kcal_100g": 400, proteins_100g: 10, carbohydrates_100g: 60, fat_100g: "12" } }, { brands: "No name" }] } })
+    : route.abort());
+  await tab(page, "Nutrition");
+  await page.getByRole("button", { name: "Search Food" }).click();
+  await page.getByLabel("Food or barcode number").fill("oat bar");
+  await page.getByRole("button", { name: "Packaged" }).click();
+  await expect(page.getByRole("button", { name: /Oat Bar \(Acme\)/ })).toBeVisible();
+  up = false;
+  await page.getByRole("button", { name: "Packaged" }).click();
+  await expect(page.getByText(/Couldn't reach Open Food Facts/)).toBeVisible();
+});
+
+test("weighs in, and the dashboard shows it", async ({ page }) => {
+  await tab(page, "Dashboard");
+  await page.getByRole("button", { name: "Weigh In", exact: true }).click();
+  await page.getByLabel("Weight (lb)").fill("183,5");
+  await page.getByRole("button", { name: "Log weight" }).click();
+  await expect(page.locator(".big")).toContainText("183.5");
+  await expect(page.getByRole("img", { name: /^Bodyweight|^Body weight/ })).toBeVisible();
+  await expect(page.getByText("Workouts Completed").first()).toBeVisible();
+  await fits(page);
+});
+
+test("builds a workout with a superset, schedules it and starts it", async ({ page }) => {
+  await page.getByRole("button", { name: /Workout Builder/ }).click();
+  await page.getByRole("button", { name: "Build a Workout" }).click();
+  await page.getByLabel("Name").fill("Hotel Gym");
+  for (const name of ["Goblet Squat", "Push-Up"]) {
+    await page.getByRole("button", { name: "Add Exercise" }).click();
+    await page.getByLabel("Search exercises").fill(name);
+    await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  }
+  await page.getByLabel("Superset with the one above").check();
+  await page.getByRole("group", { name: "Push-Up" }).getByLabel("Set 1 reps").fill("lots");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("alert")).toContainText("Push-Up: write reps");
+  await page.getByRole("group", { name: "Push-Up" }).getByLabel("Set 1 reps").fill("15-20");
+  await fits(page);
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await page.getByText("Hotel Gym").click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Push-Up" })).toContainText("A2");
+
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await page.getByLabel("Schedule a workout").selectOption({ label: "Hotel Gym" });
+  await expect(page.getByRole("listitem").filter({ hasText: "Hotel Gym" })).toContainText("Scheduled");
+  await fits(page);
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: "Start Workout" }).first().click();
+  await expect(page.getByRole("heading", { name: "Hotel Gym" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Options for Push-Up" }).click();
+  await page.getByLabel("Note").fill("Feet on the bench");
+  await page.getByRole("button", { name: "Swap for another exercise" }).click();
+  await page.getByLabel("Search exercises").fill("dip");
+  await page.getByRole("dialog").getByRole("button", { name: /^Dip/ }).click();
+  await expect(page.getByRole("region", { name: "Dip", exact: true })).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Discard workout" }).click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Shared streak" })).toBeVisible();
+});
+
+test("adds an exercise and deletes a workout from the logs", async ({ page }) => {
+  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByRole("button", { name: "Add your own" }).click();
+  await page.getByLabel("Name").fill("Zercher Carry");
+  await page.getByRole("button", { name: "Save exercise" }).click();
+  await page.getByLabel("Search exercises").fill("zercher");
+  await expect(page.getByRole("button", { name: /^Zercher Carry/ })).toBeVisible();
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
+  const rows = page.locator("details");
+  await expect(rows).toHaveCount(20);
+  await rows.first().locator("summary").click();
+  await rows.first().getByRole("button", { name: "Delete workout" }).click();
+  await rows.first().getByRole("button", { name: "Delete for good" }).click();
+  await expect(rows).toHaveCount(19);
+});
+
+test("changes name, goal, units and targets, and shows medals", async ({ page }) => {
+  await tab(page, "More");
+  await page.getByLabel("Name your partner sees").fill("Ali");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Name saved")).toBeVisible();
+  await page.getByRole("group", { name: "Workouts a week" }).getByRole("button", { name: "3" }).click();
+  await expect(page.getByText(/Goal saved/)).toBeVisible();
+  await page.getByRole("button", { name: "Kilograms" }).click();
+  await expect(page.getByLabel("Height (cm)")).toHaveValue("180");
+  await page.getByText("Set custom macros").click();
+  await page.getByLabel("Protein (g)").fill("200");
+  await page.getByLabel("Carbs (g)").fill("200");
+  await page.getByLabel("Fat (g)").fill("70");
+  await page.getByRole("button", { name: "Use 2,230 calories" }).click();
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download a backup" }).click();
+  expect((await file).suggestedFilename()).toMatch(/^workout-backup-.*\.json$/);
+  await fits(page);
+  await page.getByRole("button", { name: /Achievements/ }).click();
+  await expect(page.getByText(/Earned, 25 XP/)).toBeVisible();
+  await tab(page, "Nutrition");
+  await expect(page.getByText("of 2230")).toBeVisible();
+  await tab(page, "Workout");
+  await expect(page.getByText("You: 0 of 3 workouts")).toBeVisible();
+});
