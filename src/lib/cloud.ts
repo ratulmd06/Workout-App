@@ -14,6 +14,8 @@ export interface Cloud {
   changePassword(password: string): Promise<void>;
   /** The signed-in person's id, or null. Works without a connection. */
   userId(): Promise<string | null>;
+  /** True when the sign-in has run out, so nothing can be saved to the cloud. */
+  needsSignIn(): Promise<boolean>;
   pushWorkouts(rows: CloudWorkout[]): Promise<void>;
   pushSets(rows: CloudSet[]): Promise<void>;
   /** Rows changed on the server after `since`, oldest first. */

@@ -150,3 +150,19 @@ test("changes name, goal, units and targets, and shows medals", async ({ page })
   await tab(page, "Workout");
   await expect(page.getByText("You: 0 of 3 workouts")).toBeVisible();
 });
+
+test("a workout in progress comes back after the phone's data is wiped", async ({ page }) => {
+  await page.getByRole("button", { name: "Explore Programs", exact: true }).click();
+  await page.getByRole("button", { name: /45 Minutes Flat/ }).click();
+  await page.getByRole("button", { name: "Start program" }).click();
+  await page.getByRole("button", { name: "Start Workout" }).click();
+  const card = page.getByRole("region").first();
+  await card.getByLabel("Set 1 weight").fill("40");
+  await card.getByRole("button", { name: "Set 1 done" }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-2")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-2")!)), { timeout: 10000 }).toBe(true);
+  await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
+  await page.reload();
+  await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
+  await page.getByRole("button", { name: "Continue workout" }).click();
+  await expect(page.getByRole("region").first().getByLabel("Set 1 weight")).toHaveValue("40");
+});

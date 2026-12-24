@@ -30,6 +30,11 @@ export class SupabaseCloud implements Cloud {
     const { data } = await this.client.auth.getSession();
     return data.session?.user.id ?? localStorage.getItem(LAST_USER);
   }
+  async needsSignIn() {
+    const { data, error } = await this.client.auth.getSession();
+    // A failed refresh with a connection problem is not a sign-out.
+    return !data.session && error?.name !== "AuthRetryableFetchError";
+  }
   async pushWorkouts(rows: CloudWorkout[]) {
     const { error } = await this.client.from("workouts").upsert(rows);
     if (error) throw error;

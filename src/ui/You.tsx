@@ -1,6 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { type FormEvent, useState } from "react";
 import type { Cloud, Me } from "../lib/cloud";
+import { makeBackup, restoreBackup } from "../lib/backup";
 import { localDate, weekStart } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
@@ -21,6 +22,7 @@ export function You({ db, cloud, onSync, onSignOut }: { db: LocalDb; cloud: Clou
   }), [db]);
   const [note, setNote] = useState("");
   const [weighing, setWeighing] = useState(false);
+  const [fileNote, setFileNote] = useState("");
   const [medals, setMedals] = useState(false);
   const stats = useFacts(db);
   if (!data) return null;
@@ -30,11 +32,10 @@ export function You({ db, cloud, onSync, onSignOut }: { db: LocalDb; cloud: Clou
     setNote("Saving…");
     try { await work(); await onSync(); setNote(ok); } catch (e) { setNote(navigator.onLine ? (e as Error).message : "You need a connection to change this"); }
   };
-  const backup = async () => {
-    const strip = (rows: object[]) => rows.map(({ dirty: _d, ...r }: { dirty?: number }) => r);
-    download(`workout-backup-${localDate()}.json`, JSON.stringify({
-      made: new Date().toISOString(), workouts: strip(await db.workouts.toArray()), sets: strip(await db.sets.toArray()), records: strip(await db.records.toArray()),
-    }, null, 2));
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    try { const n = await restoreBackup(db, await file.text()); setFileNote(n ? `Brought back ${n} entries` : "Nothing was missing"); }
+    catch (e) { setFileNote((e as Error).message); }
   };
   return (
     <>
@@ -60,8 +61,10 @@ export function You({ db, cloud, onSync, onSignOut }: { db: LocalDb; cloud: Clou
       <section>
         <h1>Account and Settings</h1>
         {!cloud.demo && <PasswordForm onSave={(p) => online(() => cloud.changePassword(p), "Password changed")} />}
-        <button onClick={backup}>Download a backup</button>
+        <button onClick={async () => download(`workout-backup-${localDate()}.json`, await makeBackup(db))}>Download a backup</button>
         <p className="muted">One file with everything you've logged. Keep it somewhere private.</p>
+        <label>Bring back a backup<input type="file" accept="application/json,.json" onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        {fileNote && <p role="status" className="muted">{fileNote}</p>}
         <button onClick={onSignOut}>Sign out</button>
       </section>
       {weighing && <WeighIn db={db} unit={unit} onClose={() => setWeighing(false)} />}

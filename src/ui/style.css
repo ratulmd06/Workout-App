@@ -61,3 +61,4 @@ button:disabled { opacity: .45; cursor: default; }
 .back { min-height: 44px; }
 .weekbar { display: flex; gap: 6px; margin: 8px 0 12px; } .weekbar i { flex: 1; height: 8px; border-radius: 4px; background: var(--line); } .weekbar .on { background: var(--accent); }
 .profile { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; } .profile b { color: var(--accent); }
+.alert { background: var(--card); border: 1px solid var(--bad); border-radius: 12px; padding: 12px; }

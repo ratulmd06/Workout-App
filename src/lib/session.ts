@@ -1,5 +1,6 @@
 import { type Day, type Level, SET_NAMES } from "../data/programs";
 import { localDate } from "./dates";
+import { clearDraft } from "./draft";
 import type { LocalDb, SetRow, WorkoutRow } from "./db";
 import { type Lift, newRecords, type Unit } from "./metrics";
 
@@ -114,24 +115,26 @@ export async function moveRest(db: LocalDb, seconds: number) {
 
 /** Keeps the ticked sets and drops the rest. */
 export async function finishWorkout(db: LocalDb, id: string) {
-  await db.transaction("rw", db.workouts, db.sets, db.kv, async () => {
+  await db.transaction("rw", db.workouts, db.sets, db.kv, db.records, async () => {
     const sets = await db.sets.where("workout_id").equals(id).toArray();
     if (!sets.some((s) => s.done_at)) throw new Error("Log at least one set first");
     await db.sets.bulkDelete(sets.filter((s) => !s.done_at).map((s) => s.id));
     const now = stamp();
     await db.workouts.update(id, { finished_at: now, updated_at: now, dirty: 1 });
     await db.put("rest", null);
+    await clearDraft(db, id);
   });
 }
 
 /** Only for a workout that was never finished, so nothing is in the cloud. */
 export async function discardWorkout(db: LocalDb, id: string) {
-  await db.transaction("rw", db.workouts, db.sets, db.kv, async () => {
+  await db.transaction("rw", db.workouts, db.sets, db.kv, db.records, async () => {
     const w = await db.workouts.get(id);
     if (!w || w.finished_at !== null) throw new Error("Only an open workout can be discarded");
     await db.sets.where("workout_id").equals(id).delete();
     await db.workouts.delete(id);
     await db.put("rest", null);
+    await clearDraft(db, id);
   });
 }
 

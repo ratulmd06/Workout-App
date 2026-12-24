@@ -7,6 +7,8 @@ import { active, discardWorkout, editSet, finishWorkout, history, moveRest, type
 import { all, between, onDay, remove, save, setSetting, setting } from "./records";
 import { finishedInPlan, noteFinishedProgram } from "./plan";
 import { addSet, deleteWorkout, removeSet, swapExercise } from "./session";
+import { makeBackup, restoreBackup } from "./backup";
+import { findDraft, resumeDraft, saveDraft } from "./draft";
 import { sync } from "./sync";
 
 class FakeCloud implements Cloud {
@@ -21,6 +23,7 @@ class FakeCloud implements Cloud {
   async signIn() { return "a"; }
   async signOut() {}
   async changePassword() {}
+  async needsSignIn() { return false; }
   async userId() { return "a"; }
   async pushWorkouts(rows: CloudWorkout[]) {
     for (const r of rows) if (!(this.workouts.get(r.id)! && this.workouts.get(r.id)!.updated_at > r.updated_at)) this.workouts.set(r.id, { ...r, synced_at: this.at() });
@@ -229,5 +232,47 @@ describe("changing an open workout", () => {
     await noteFinishedProgram(db);
     await noteFinishedProgram(db);
     expect(await setting<string[]>(db, "finishedPrograms", [])).toHaveLength(1);
+  });
+});
+
+describe("never losing data", () => {
+  it("brings an unfinished workout back on a new phone", async () => {
+    const { id, sets } = await logged(3);
+    await saveDraft(db);
+    await sync(db, cloud);
+    const fresh = new LocalDb(`fresh${n}`);
+    await sync(fresh, cloud);
+    const draft = await findDraft(fresh);
+    expect(draft?.sets.filter((s) => s.done_at)).toHaveLength(3);
+    await resumeDraft(fresh, draft!);
+    expect((await active(fresh))?.id).toBe(id);
+    expect(await fresh.sets.count()).toBe(sets.length);
+    await finishWorkout(fresh, id);
+    expect(await findDraft(fresh)).toBeNull();
+    await sync(fresh, cloud);
+    expect(cloud.sets.size).toBe(3);
+    await sync(db, cloud);
+    expect(await active(db)).toBeUndefined();
+  });
+  it("clears the copy when a workout is finished or discarded", async () => {
+    const { id } = await logged(1);
+    await saveDraft(db);
+    await discardWorkout(db, id);
+    expect(await findDraft(db)).toBeNull();
+    await saveDraft(db);
+    expect(await findDraft(db)).toBeNull();
+  });
+  it("rebuilds an empty phone from a backup file, and sends it on", async () => {
+    const { id } = await logged();
+    await finishWorkout(db, id);
+    await save(db, "food", food, "2026-12-24");
+    const text = await makeBackup(db);
+    const empty = new LocalDb(`empty${n}`);
+    expect(await restoreBackup(empty, text)).toBeGreaterThan(3);
+    expect(await restoreBackup(empty, text)).toBe(0);
+    await sync(empty, cloud);
+    expect(cloud.workouts.size).toBe(1);
+    await expect(restoreBackup(empty, "{}")).rejects.toThrow("isn't a backup");
+    await expect(restoreBackup(empty, "hello")).rejects.toThrow("isn't a backup");
   });
 });

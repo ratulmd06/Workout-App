@@ -52,7 +52,7 @@ function beep() {
   }
 }
 
-export function Logger({ db, workout, onFinished }: { db: LocalDb; workout: WorkoutRow; onFinished: () => void }) {
+export function Logger({ db, workout, status, onFinished }: { db: LocalDb; workout: WorkoutRow; status: string; onFinished: () => void }) {
   const now = useNow();
   useScreenOn();
   const sets = useLiveQuery(() => db.sets.where("workout_id").equals(workout.id).sortBy("position"), [db, workout.id]);
@@ -85,7 +85,7 @@ export function Logger({ db, workout, onFinished }: { db: LocalDb; workout: Work
     <div className="logger">
       <header className="top">
         <div><h1>{workout.title}</h1>
-          <span className="muted">{clock(Math.max(0, Math.floor((now - Date.parse(workout.started_at)) / 1000)))} · {done} of {sets.length} sets</span></div>
+          <span className="muted">{clock(Math.max(0, Math.floor((now - Date.parse(workout.started_at)) / 1000)))} · {done} of {sets.length} sets<br /><small>{status}</small></span></div>
         <button onClick={() => setAsking("finish")}>Finish</button>
       </header>
       <main>

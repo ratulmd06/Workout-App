@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { setCustomExercises } from "../data/exercises";
 import type { Cloud } from "../lib/cloud";
 import { LocalDb } from "../lib/db";
+import { saveDraft } from "../lib/draft";
 import { DEMO_PEOPLE } from "../lib/demoCloud";
 import { noteFinishedProgram } from "../lib/plan";
 import { type CustomExercise, setSetting } from "../lib/records";
@@ -62,6 +63,7 @@ async function moveOldPlan(db: LocalDb) {
   await db.kv.delete("plan");
 }
 
+const SIGN_IN = "Please sign in again";
 const TABS = ["Workout", "Nutrition", "Dashboard", "More"] as const;
 
 function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: () => void }) {
@@ -80,8 +82,11 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   const runSync = useCallback(async () => {
     if (!navigator.onLine) { setStatus("Offline. Saved on this phone"); return; }
     setStatus("Syncing…");
-    try { await sync(db, cloud); setStatus("Synced"); }
-    catch { setStatus("Couldn't sync. Saved on this phone"); }
+    try {
+      if (await cloud.needsSignIn()) { setStatus(SIGN_IN); return; }
+      await sync(db, cloud);
+      setStatus("Synced");
+    } catch { setStatus("Couldn't sync. Saved on this phone"); }
   }, [db, cloud]);
 
   useEffect(() => {
@@ -102,18 +107,29 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   const synced = status === "Synced";
   // Send changes a moment after the last one, so nothing waits for a restart.
   useEffect(() => {
-    if (!waiting || !synced) return;
-    const id = setTimeout(runSync, 1500);
+    if (!waiting || status === "Syncing…" || status === SIGN_IN) return;
+    const id = setTimeout(runSync, synced ? 1500 : 30_000);
     return () => clearTimeout(id);
-  }, [waiting, synced, runSync]);
+  }, [waiting, synced, status, runSync]);
+
+  // The workout in progress goes to the cloud too, not only the finished one.
+  const openSets = useLiveQuery(() => (open ? db.sets.where("workout_id").equals(open.id).toArray() : []), [db, open?.id]);
+  useEffect(() => {
+    if (!open || !openSets?.length) return;
+    const id = setTimeout(() => void saveDraft(db), 2000);
+    return () => clearTimeout(id);
+  }, [db, open, openSets]);
 
   if (open === undefined || custom === undefined) return null;
-  if (open) return <Logger db={db} workout={open} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} />;
+  const shown = waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`;
+  const banner = status === SIGN_IN && <p role="alert" className="alert">{SIGN_IN}. New entries are only on this phone. <button onClick={onSignOut}>Sign in</button></p>;
+  if (open) return <Logger db={db} workout={open} status={shown} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} />;
   return (
     <>
       <header className="top">
-        <span role="status">{waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`}</span>
+        <span role="status">{shown}</span>
       </header>
+      {banner}
       <main>
         {tab === "Workout" && <WorkoutTab db={db} />}
         {tab === "Nutrition" && <Food db={db} onSetUp={() => setTab("More")} />}

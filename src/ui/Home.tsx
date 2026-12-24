@@ -5,6 +5,7 @@ import { localDate, weekStart } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import type { Me } from "../lib/cloud";
 import type { Unit } from "../lib/metrics";
+import { clearDraft, findDraft, resumeDraft } from "../lib/draft";
 import { finishedInPlan, nextUp, plannedDay } from "../lib/plan";
 import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
@@ -21,6 +22,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
     const todays = await onDay(db, "planned", today);
     return {
       plan, shared, todays,
+      draft: await findDraft(db),
       goal: (await db.get<Me>("me", { name: "", goal: 4 })).goal,
       unit: await setting<Unit>(db, "unit", "lb"),
       trainedToday: done.some((w) => w.local_date === today),
@@ -29,7 +31,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
     };
   }, [db, monday, today]);
   if (!data) return null;
-  const { plan, shared, thisWeek, planned, goal, unit, todays, trainedToday } = data;
+  const { draft, plan, shared, thisWeek, planned, goal, unit, todays, trainedToday } = data;
   // This phone knows my own week before the server does.
   const weeks = shared.weeks.map((w) => w.week_start === monday ? { ...w, me_hit: w.me_hit || thisWeek >= goal } : w);
   const streak = sharedStreak(weeks, monday);
@@ -48,6 +50,14 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
         <div className="weekbar" role="img" aria-label={`${Math.min(thisWeek, goal)} of ${goal} workouts this week`}>{Array.from({ length: goal }, (_, i) => <i key={i} className={i < thisWeek ? "on" : ""} />)}</div>
         <p className="muted">Best {streak.longest}. {streak.freezes} {streak.freezes === 1 ? "freeze" : "freezes"} left for a missed week.</p>
       </section>
+      {draft && (
+        <section>
+          <h1>Unfinished: {draft.workout.title}</h1>
+          <p className="muted">{draft.sets.filter((s) => s.done_at).length} of {draft.sets.length} sets logged.</p>
+          <button className="primary" onClick={() => resumeDraft(db, draft)}>Continue workout</button>
+          <button className="link" onClick={() => clearDraft(db, draft.workout.id)}>Don't continue it</button>
+        </section>
+      )}
       {!trainedToday && todays.map((p) => (
         <section key={p.id}>
           <h1>Scheduled today: {p.data.title}</h1>
