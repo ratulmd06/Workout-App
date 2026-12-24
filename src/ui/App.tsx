@@ -10,17 +10,17 @@ import { Home } from "./Home";
 import { Logger } from "./Logger";
 import { Programs } from "./Programs";
 
-export function App({ cloud }: { cloud: Cloud }) {
+export function App({ cloud, hasLogins }: { cloud: Cloud; hasLogins: boolean }) {
   const [db, setDb] = useState<LocalDb | null | undefined>(undefined);
   const open = useCallback((id: string | null) => setDb(id ? new LocalDb(id) : null), []);
 
   useEffect(() => { cloud.userId().then(open, () => open(null)); }, [cloud, open]);
   if (db === undefined) return null;
-  if (db === null) return <SignIn cloud={cloud} onDone={open} />;
+  if (db === null) return <SignIn cloud={cloud} hasLogins={hasLogins} onDone={open} />;
   return <Main key={db.name} db={db} cloud={cloud} onSignOut={async () => { await cloud.signOut(); db.close(); open(null); }} />;
 }
 
-function SignIn({ cloud, onDone }: { cloud: Cloud; onDone: (id: string) => void }) {
+function SignIn({ cloud, hasLogins, onDone }: { cloud: Cloud; hasLogins: boolean; onDone: (id: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -35,12 +35,14 @@ function SignIn({ cloud, onDone }: { cloud: Cloud; onDone: (id: string) => void 
         <>
           <p>This is a demo with two made-up people. Pick one to look around. Everything stays in this browser.</p>
           {DEMO_PEOPLE.map((p) => <button key={p.id} className="primary" onClick={() => go(p.email, "")}>Continue as {p.name}</button>)}
+          {hasLogins && <a href="?signin">Back to sign in</a>}
         </>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); void go(email, password); }}>
           <label>Email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
           <button className="primary">Sign in</button>
+          <a href="?demo">Try the demo</a>
         </form>
       )}
       {error && <p role="alert" className="error">{error}</p>}

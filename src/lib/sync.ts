@@ -1,5 +1,5 @@
-import type { Cloud, CloudSet, CloudWorkout } from "./cloud";
-import type { LocalDb, SetRow, WorkoutRow } from "./db";
+import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
+import type { LocalDb, RecordRow, SetRow, WorkoutRow } from "./db";
 import type { SharedWeek } from "./streak";
 
 const START = "1970-01-01T00:00:00.000Z";
@@ -14,7 +14,7 @@ function toCloudWorkout(w: WorkoutRow): CloudWorkout {
 }
 function toCloudSet(s: SetRow): CloudSet {
   const { id, workout_id, exercise_id, position, set_type, unit, deleted, updated_at } = s;
-  return { id, workout_id, exercise_id, position, set_type, unit, deleted, updated_at, reps: s.reps!, weight: s.weight!, done_at: s.done_at! };
+  return { id, workout_id, exercise_id, position, set_type, unit, deleted, updated_at, note: s.note ?? "", reps: s.reps!, weight: s.weight!, done_at: s.done_at! };
 }
 
 async function push(db: LocalDb, cloud: Cloud) {
@@ -32,10 +32,18 @@ async function push(db: LocalDb, cloud: Cloud) {
     await cloud.pushSets(rows.map(toCloudSet));
     await markClean(db, "sets", rows);
   }
+  const records = await db.records.where("dirty").equals(1).toArray();
+  for (let i = 0; i < records.length; i += BATCH) {
+    const rows = records.slice(i, i + BATCH);
+    await cloud.pushRecords(rows.map(({ dirty: _dirty, ...r }: RecordRow): CloudRecord => r));
+    await markClean(db, "records", rows);
+  }
 }
 
+type Synced = "workouts" | "sets" | "records";
+
 /** Only clean if nobody edited the row while it was being sent. */
-async function markClean(db: LocalDb, name: "workouts" | "sets", rows: { id: string; updated_at: string }[]) {
+async function markClean(db: LocalDb, name: Synced, rows: { id: string; updated_at: string }[]) {
   await db.transaction("rw", db[name], async () => {
     for (const row of rows) {
       const now = await db[name].get(row.id);
@@ -45,20 +53,22 @@ async function markClean(db: LocalDb, name: "workouts" | "sets", rows: { id: str
 }
 
 async function pull(db: LocalDb, cloud: Cloud) {
-  for (const name of ["workouts", "sets"] as const) {
+  for (const name of ["workouts", "sets", "records"] as const) {
     const cursor = `cursor-${name}`;
     const last = await db.get(cursor, START);
     const since = last === START ? START : new Date(Date.parse(last) - OVERLAP_MS).toISOString();
-    const rows = name === "workouts" ? await cloud.pullWorkouts(since) : await cloud.pullSets(since);
+    const rows = name === "workouts" ? await cloud.pullWorkouts(since)
+      : name === "sets" ? await cloud.pullSets(since) : await cloud.pullRecords(since);
     let newest = last;
     await db.transaction("rw", db[name], db.kv, async () => {
       for (const row of rows) {
-        const { synced_at, ...rest } = row as CloudSet & CloudWorkout & { user_id?: string };
+        const { synced_at, ...rest } = row as CloudSet & CloudWorkout & CloudRecord & { user_id?: string };
         delete rest.user_id;
         if (synced_at && Date.parse(synced_at) > Date.parse(newest)) newest = synced_at;
         const mine = await db[name].get(row.id);
         if (mine && Date.parse(mine.updated_at) >= Date.parse(row.updated_at)) continue;
         if (name === "workouts") await db.workouts.put({ ...rest, dirty: 0 });
+        else if (name === "records") await db.records.put({ ...rest, dirty: 0 });
         else await db.sets.put({ series: "", target: "", rest: 0, ...mine, ...rest, weight: Number(rest.weight), dirty: 0 });
       }
       await db.put(cursor, newest);
@@ -75,7 +85,8 @@ export function sync(db: LocalDb, cloud: Cloud): Promise<void> {
   running ??= (async () => {
     await push(db, cloud);
     await pull(db, cloud);
-    const [weeks, partner] = await Promise.all([cloud.sharedWeeks(), cloud.partnerName()]);
+    const [weeks, partner, me] = await Promise.all([cloud.sharedWeeks(), cloud.partnerName(), cloud.me()]);
+    await db.put("me", me);
     await db.put("shared", { weeks, partner } satisfies SharedInfo);
   })().finally(() => { running = null; });
   return running;

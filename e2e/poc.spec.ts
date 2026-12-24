@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 async function start(page: Page, who: "Alex" | "Sam" = "Alex") {
-  await page.goto("/");
+  await page.goto("/?demo");
   await page.getByRole("button", { name: `Continue as ${who}` }).click();
   await expect(page.getByRole("status")).toHaveText("Synced");
 }

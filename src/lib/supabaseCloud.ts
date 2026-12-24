@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Cloud, CloudSet, CloudWorkout } from "./cloud";
+import type { Cloud, CloudRecord, CloudSet, CloudWorkout, Me } from "./cloud";
 import type { SharedWeek } from "./streak";
 
 const LAST_USER = "workout-last-user";
@@ -34,6 +34,30 @@ export class SupabaseCloud implements Cloud {
     const { error } = await this.client.from("sets").upsert(rows);
     if (error) throw error;
   }
+  async pushRecords(rows: CloudRecord[]) {
+    const { error } = await this.client.from("records").upsert(rows, { onConflict: "user_id,id" });
+    if (error) throw error;
+  }
+  async me(): Promise<Me> {
+    const [profile, goal] = await Promise.all([
+      this.client.from("profiles").select("display_name").single(),
+      this.client.from("weekly_goals").select("goal").order("effective_week", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (profile.error) throw profile.error;
+    if (goal.error) throw goal.error;
+    return { name: profile.data.display_name, goal: goal.data?.goal ?? 4 };
+  }
+  async setName(name: string) {
+    const id = await this.userId();
+    const { error } = await this.client.from("profiles").update({ display_name: name }).eq("id", id!);
+    if (error) throw error;
+  }
+  async setGoal(week: string, goal: number) {
+    const { error } = await this.client.from("weekly_goals")
+      .upsert({ user_id: await this.userId(), effective_week: week, goal }, { onConflict: "user_id,effective_week" });
+    if (error) throw error;
+  }
+  pullRecords(since: string) { return this.pull<CloudRecord>("records", since); }
   pullWorkouts(since: string) { return this.pull<CloudWorkout>("workouts", since); }
   pullSets(since: string) { return this.pull<CloudSet>("sets", since); }
 

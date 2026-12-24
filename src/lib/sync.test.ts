@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PROGRAMS } from "../data/programs";
-import type { Cloud, CloudSet, CloudWorkout } from "./cloud";
+import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
 import { LocalDb } from "./db";
 import { active, discardWorkout, editSet, finishWorkout, history, moveRest, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
 import { sync } from "./sync";
@@ -27,6 +27,12 @@ class FakeCloud implements Cloud {
   }
   async pullWorkouts(since: string) { return [...this.workouts.values()].filter((r) => r.synced_at! > since); }
   async pullSets(since: string) { return [...this.sets.values()].filter((r) => r.synced_at! > since); }
+  records = new Map<string, CloudRecord>();
+  async pushRecords(rows: CloudRecord[]) { for (const r of rows) this.records.set(r.id, { ...r, synced_at: this.at() }); }
+  async pullRecords(since: string) { return [...this.records.values()].filter((r) => r.synced_at! > since); }
+  async me() { return { name: "Alex", goal: 4 }; }
+  async setName() {}
+  async setGoal() {}
   async sharedWeeks() { return []; }
   async partnerName() { return "Sam"; }
 }

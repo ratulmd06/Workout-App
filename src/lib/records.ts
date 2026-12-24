@@ -1,0 +1,38 @@
+import type { Level, PlannedExercise } from "../data/programs";
+import type { Kind, LocalDb, RecordRow } from "./db";
+import type { Unit } from "./metrics";
+import type { Activity, Goal, Sex } from "./nutrition";
+
+export interface Nutrients { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; sodium?: number }
+export interface Weigh { weight: number; unit: Unit; at: string }
+export interface Food extends Nutrients { name: string; serving: string; qty: number; hour: number }
+export interface SavedFood extends Nutrients { name: string; serving: string; items?: Food[] }
+export interface Routine { title: string; exercises: PlannedExercise[] }
+export interface CustomExercise { name: string; primary: string; secondary: string[]; equipment: string }
+export interface Planned { title: string; routineId?: string; programId?: string; level?: Level; dayId?: string }
+export interface Body { sex: Sex; birth: string; heightCm: number; activity: Activity; goal: Goal }
+export interface Macros { kcal: number; protein: number; carbs: number; fat: number }
+
+interface Shapes { weigh: Weigh; food: Food; savedFood: SavedFood; routine: Routine; exercise: CustomExercise; planned: Planned; setting: { value: unknown } }
+export type Rec<K extends Kind> = Omit<RecordRow, "data" | "kind"> & { kind: K; data: Shapes[K] };
+
+export async function save<K extends Kind>(db: LocalDb, kind: K, data: Shapes[K], day: string | null = null, id: string = crypto.randomUUID()) {
+  await db.records.put({ id, kind, day, data, deleted: false, updated_at: new Date().toISOString(), dirty: 1 });
+  return id;
+}
+/** Marks as deleted, so that the deletion also reaches the person's other devices. */
+export const remove = (db: LocalDb, id: string) =>
+  db.records.update(id, { deleted: true, updated_at: new Date().toISOString(), dirty: 1 });
+
+export const all = async <K extends Kind>(db: LocalDb, kind: K) =>
+  (await db.records.where("kind").equals(kind).filter((r) => !r.deleted).toArray()) as Rec<K>[];
+export const onDay = async <K extends Kind>(db: LocalDb, kind: K, day: string) =>
+  (await db.records.where("[kind+day]").equals([kind, day]).filter((r) => !r.deleted).toArray()) as Rec<K>[];
+export const between = async <K extends Kind>(db: LocalDb, kind: K, from: string, to: string) =>
+  (await db.records.where("[kind+day]").between([kind, from], [kind, to], true, true).filter((r) => !r.deleted).toArray()) as Rec<K>[];
+
+export async function setting<T>(db: LocalDb, name: string, fallback: T): Promise<T> {
+  const r = (await db.records.get(`setting:${name}`)) as Rec<"setting"> | undefined;
+  return r && !r.deleted ? (r.data.value as T) : fallback;
+}
+export const setSetting = (db: LocalDb, name: string, value: unknown) => save(db, "setting", { value }, null, `setting:${name}`);

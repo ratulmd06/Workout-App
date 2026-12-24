@@ -12,13 +12,19 @@ export interface SetRow {
   id: string; workout_id: string; exercise_id: string; position: number;
   series: string; set_type: SetType; target: string; rest: number;
   reps: number | null; weight: number | null; unit: Unit;
-  done_at: string | null; deleted: boolean; updated_at: string; dirty: 0 | 1;
+  done_at: string | null; note?: string; deleted: boolean; updated_at: string; dirty: 0 | 1;
+}
+export type Kind = "weigh" | "food" | "savedFood" | "routine" | "exercise" | "planned" | "setting";
+export interface RecordRow {
+  id: string; kind: Kind; day: string | null; data: object;
+  deleted: boolean; updated_at: string; dirty: 0 | 1;
 }
 interface KeyValue { key: string; value: unknown }
 
 export class LocalDb extends Dexie {
   workouts!: Table<WorkoutRow, string>;
   sets!: Table<SetRow, string>;
+  records!: Table<RecordRow, string>;
   kv!: Table<KeyValue, string>;
 
   /** One database per person, so two people can share a phone without mixing logs. */
@@ -29,6 +35,7 @@ export class LocalDb extends Dexie {
       sets: "id, dirty, workout_id, exercise_id",
       kv: "key",
     });
+    this.version(2).stores({ records: "id, dirty, kind, [kind+day]" });
   }
   async get<T>(key: string, fallback: T): Promise<T> {
     return ((await this.kv.get(key))?.value as T | undefined) ?? fallback;
