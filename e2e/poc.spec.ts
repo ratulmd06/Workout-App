@@ -7,7 +7,7 @@ async function start(page: Page, who: "Alex" | "Sam" = "Alex") {
 }
 async function choose(page: Page) {
   await page.getByRole("button", { name: "Explore Programs", exact: true }).click();
-  await page.getByRole("button", { name: /Push, Pull, Legs/ }).click();
+  await page.getByRole("button", { name: /Push, Pull, Legs/ }).first().click();
   await page.getByRole("button", { name: "Start program" }).click();
   await page.getByRole("button", { name: "Start Workout" }).click();
 }

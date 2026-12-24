@@ -32,7 +32,7 @@ export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }
         <ul className="cards">
           {PROGRAMS.map((p) => (
             <li key={p.id}><button onClick={() => { setOpen(p); setPhase(0); }}>
-              <b>{p.name}</b><span className="muted">{p.style}. {p.weeks} weeks, {p.minutes} min</span>
+              <b>{p.name}</b><span className="muted">{p.style}. {p.weeks} weeks, {[...new Set([daysPerWeek(p, "Beginner"), daysPerWeek(p, "Advanced")])].join("–")} days a week, {p.minutes} min</span>
             </button></li>
           ))}
         </ul>
@@ -62,7 +62,7 @@ export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }
       {open.own ? <ol className="plain">{open.schedule[level].map((d, i) => <li key={i}>Day {i + 1}<span>{shown.days.find((x) => x.id === d)?.title ?? "Rest"}</span></li>)}</ol> : (
         <>
           <div className="choice" role="group" aria-label="Phase">
-            {open.phases[level].map((p, i) => <button key={p.name} aria-pressed={i === phase} onClick={() => setPhase(i)}>Weeks {p.weeks[0]}–{p.weeks[1]}</button>)}
+            {open.phases[level].map((p, i) => <button key={p.name} aria-pressed={i === phase} onClick={() => setPhase(i)}>{p.weeks[0] === p.weeks[1] ? `Week ${p.weeks[0]}` : `Weeks ${p.weeks[0]}–${p.weeks[1]}`}</button>)}
           </div>
           <p>{shown.focus}</p>
         </>

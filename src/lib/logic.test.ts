@@ -67,7 +67,7 @@ describe("numbers", () => {
 
 describe("programs", () => {
   it.each(PROGRAMS.flatMap((p) => LEVELS.map((l) => [p.name, l, p] as const)))("%s, %s is complete", (_n, level, p) => {
-    expect(p.phases[level].map((x) => x.weeks)).toEqual([[1, p.weeks / 2], [p.weeks / 2 + 1, p.weeks]]);
+    expect(p.phases[level].map((x) => x.weeks)).toEqual([[1, Math.ceil(p.weeks / 2)], [Math.ceil(p.weeks / 2) + 1, p.weeks]]);
     for (const phase of p.phases[level]) {
       for (const day of phase.days) {
         expect(day.exercises.length).toBeGreaterThanOrEqual(3);
@@ -93,5 +93,13 @@ describe("programs", () => {
       expect(sets[0]).toBeLessThan(sets[1]);
       expect(sets[1]).toBeLessThan(sets[2]);
     }
+  });
+  it("covers every type, length and training frequency", () => {
+    expect(PROGRAMS.map((p) => [p.id, p.style, p.weeks, daysPerWeek(p, "Advanced")])).toEqual([
+      ["ppl", "Physique", 3, 6], ["bro", "Physique", 3, 5], ["arnold", "Physique", 4, 6], ["lean45", "Physique", 6, 5], ["recomp", "Physique", 6, 5],
+      ["ppl_variety", "Physique", 5, 6], ["bro_variety", "Physique", 4, 6],
+      ["powerbuild", "Performance", 2, 5], ["athletic", "Performance", 3, 5], ["short", "Performance", 6, 5],
+      ["stage", "Show Prep", 6, 6], ["peak3", "Show Prep", 3, 5], ["show4", "Show Prep", 4, 5],
+    ]);
   });
 });
