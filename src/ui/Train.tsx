@@ -1,12 +1,13 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { allExercises, EQUIPMENT, type Exercise, exerciseInfo, exerciseName, MUSCLES } from "../data/exercises";
-import { program, type SetType, SET_NAMES } from "../data/programs";
+import { program, repsText, type SetType, SET_NAMES } from "../data/programs";
 import { addDays, localDate, weekStart } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
 import { all, between, type Planned, type Rec, remove, type Routine, save, setting } from "../lib/records";
 import { history, type Plan, startWorkout } from "../lib/session";
+import { usedIn } from "../lib/ownPrograms";
 import { routineDay } from "../lib/plan";
 import { best } from "../lib/metrics";
 import { nice, Sheet } from "./bits";
@@ -47,19 +48,25 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
 function Mine({ db }: { db: LocalDb }) {
   const rows = useLiveQuery(async () => (await all(db, "routine")).sort((a, b) => a.data.title.localeCompare(b.data.title)), [db]);
   const [editing, setEditing] = useState<Rec<"routine"> | "new" | null>(null);
+  const [note, setNote] = useState("");
   if (!rows) return null;
   if (editing) return <Builder db={db} routine={editing === "new" ? null : editing} onClose={() => setEditing(null)} />;
   const start = async (r: Rec<"routine">) => { await startWorkout(db, routineDay(r.id, r.data), null, await setting<Unit>(db, "unit", "lb")); };
   return (
     <section>
       <div className="split"><h1>Your Workouts</h1><button onClick={() => setEditing("new")}>Build a Workout</button></div>
+      {note && <p role="alert" className="error">{note}</p>}
       {rows.length === 0 && <p className="muted">Workouts you build show up here.</p>}
       {rows.map((r) => (
         <details key={r.id}>
           <summary>{r.data.title}<span className="muted">{r.data.exercises.length} exercises</span></summary>
           <ol className="plain">{r.data.exercises.map((e, i) => <li key={i}><b>{e.series}</b> {exerciseName(e.exerciseId)}<span>{e.sets.length} sets</span></li>)}</ol>
           <button className="primary" onClick={() => start(r)}>Start workout</button>
-          <div className="split"><button onClick={() => setEditing(r)}>Edit</button><button className="danger" onClick={() => remove(db, r.id)}>Delete</button></div>
+          <div className="split"><button onClick={() => setEditing(r)}>Edit</button><button className="danger" onClick={async () => {
+            const used = await usedIn(db, r.id);
+            if (used.length) setNote(`${r.data.title} is part of ${used.join(" and ")}. Take it out of the program first.`);
+            else { setNote(""); await remove(db, r.id); }
+          }}>Delete</button></div>
         </details>
       ))}
     </section>
@@ -70,6 +77,7 @@ interface DraftSet { type: SetType; reps: string; rest: string }
 interface Draft { exerciseId: string; tempo: string; joined: boolean; sets: DraftSet[] }
 
 export function parseReps(text: string): [number, number] | null {
+  if (/^\s*(max|failure|∞)\s*$/i.test(text)) return [0, 0];
   const m = /^\s*(\d{1,3})\s*(?:[-–]\s*(\d{1,3}))?\s*$/.exec(text);
   if (!m) return null;
   const lo = Number(m[1]);
@@ -91,7 +99,7 @@ function Builder({ db, routine, onClose }: { db: LocalDb; routine: Rec<"routine"
   const [title, setTitle] = useState(routine?.data.title ?? "");
   const [drafts, setDrafts] = useState<Draft[]>(() => (routine?.data.exercises ?? []).map((e, i, list) => ({
     exerciseId: e.exerciseId, tempo: e.tempo ?? "", joined: i > 0 && e.series.length > 1 && list[i - 1].series[0] === e.series[0],
-    sets: e.sets.map((s) => ({ type: s.type, reps: s.reps[0] === s.reps[1] ? `${s.reps[0]}` : s.reps.join("-"), rest: String(s.rest) })),
+    sets: e.sets.map((s) => ({ type: s.type, reps: repsText(s.reps), rest: String(s.rest) })),
   })));
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState("");
@@ -112,7 +120,7 @@ function Builder({ db, routine, onClose }: { db: LocalDb; routine: Rec<"routine"
       for (const s of d.sets) {
         const reps = parseReps(s.reps);
         const rest = Number(s.rest);
-        if (!reps) { setError(`${exerciseName(d.exerciseId)}: write reps like 8 or 8-12`); return; }
+        if (!reps) { setError(`${exerciseName(d.exerciseId)}: write reps like 8, 8-12 or Max`); return; }
         if (!Number.isInteger(rest) || rest < 0 || rest > 900 || s.rest.trim() === "") { setError(`${exerciseName(d.exerciseId)}: rest must be 0 to 900 seconds`); return; }
         sets.push({ type: s.type, reps, rest });
       }

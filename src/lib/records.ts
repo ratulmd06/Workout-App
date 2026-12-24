@@ -1,3 +1,4 @@
+import { editTime } from "./dates";
 import type { Level, PlannedExercise } from "../data/programs";
 import type { Kind, LocalDb, RecordRow } from "./db";
 import type { Unit } from "./metrics";
@@ -17,12 +18,15 @@ interface Shapes { weigh: Weigh; food: Food; savedFood: SavedFood; routine: Rout
 export type Rec<K extends Kind> = Omit<RecordRow, "data" | "kind"> & { kind: K; data: Shapes[K] };
 
 export async function save<K extends Kind>(db: LocalDb, kind: K, data: Shapes[K], day: string | null = null, id: string = crypto.randomUUID()) {
-  await db.records.put({ id, kind, day, data, deleted: false, updated_at: new Date().toISOString(), dirty: 1 });
+  await db.transaction("rw", db.records, async () => {
+    const before = await db.records.get(id);
+    await db.records.put({ id, kind, day, data, deleted: false, updated_at: editTime(before?.updated_at), dirty: 1 });
+  });
   return id;
 }
 /** Marks as deleted, so that the deletion also reaches the person's other devices. */
 export const remove = (db: LocalDb, id: string) =>
-  db.records.update(id, { deleted: true, updated_at: new Date().toISOString(), dirty: 1 });
+  db.records.where("id").equals(id).modify((r) => { r.deleted = true; r.updated_at = editTime(r.updated_at); r.dirty = 1; });
 
 export const all = async <K extends Kind>(db: LocalDb, kind: K) =>
   (await db.records.where("kind").equals(kind).filter((r) => !r.deleted).toArray()) as Rec<K>[];

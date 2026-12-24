@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { exerciseName } from "../data/exercises";
-import { program } from "../data/programs";
+import { program, roundName } from "../data/programs";
 import { localDate, weekStart } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import type { Me } from "../lib/cloud";
@@ -72,7 +72,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
       {next && prog && plan ? (
         <section>
           <h1>{next.done ? "Program complete" : next.day.title}</h1>
-          <p className="muted">{prog.name}, {plan.level}. Week {next.week} of {prog.weeks}. {next.phase.focus}</p>
+          <p className="muted">{prog.own ? prog.name : `${prog.name}, ${plan.level}`}. {roundName(prog)} {next.week} of {prog.weeks}. {next.phase.focus}</p>
           {next.done ? <button className="primary" onClick={onBrowse}>Pick the next program</button> : (
             <>
               <button className="primary" onClick={() => startWorkout(db, next.day, prog.id, unit)}>Start Workout</button>

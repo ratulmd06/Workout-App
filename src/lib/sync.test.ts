@@ -9,7 +9,11 @@ import { finishedInPlan, noteFinishedProgram } from "./plan";
 import { addSet, deleteWorkout, removeSet, swapExercise } from "./session";
 import { makeBackup, restoreBackup } from "./backup";
 import { findDraft, resumeDraft, saveDraft } from "./draft";
-import { sync } from "./sync";
+import { goodRecord } from "./check";
+import { detailsId, saveOldDetails } from "./details";
+import { ownPrograms, REST, saveProgram, toProgram, usedIn } from "./ownPrograms";
+import { nextUp } from "./plan";
+import { sync, unsent } from "./sync";
 
 class FakeCloud implements Cloud {
   readonly demo = true;
@@ -268,11 +272,89 @@ describe("never losing data", () => {
     await save(db, "food", food, "2026-12-24");
     const text = await makeBackup(db);
     const empty = new LocalDb(`empty${n}`);
-    expect(await restoreBackup(empty, text)).toBeGreaterThan(3);
-    expect(await restoreBackup(empty, text)).toBe(0);
+    await expect(restoreBackup(empty, text)).rejects.toThrow("different account");
+    const own = JSON.stringify({ ...JSON.parse(text), owner: empty.name });
+    expect((await restoreBackup(empty, own)).added).toBeGreaterThan(3);
+    expect((await restoreBackup(empty, own)).added).toBe(0);
     await sync(empty, cloud);
     expect(cloud.workouts.size).toBe(1);
     await expect(restoreBackup(empty, "{}")).rejects.toThrow("isn't a backup");
     await expect(restoreBackup(empty, "hello")).rejects.toThrow("isn't a backup");
   });
+});
+
+describe("damaged entries and dropped connections", () => {
+  it("keeps counting sets that didn't get through", async () => {
+    const { id } = await logged();
+    await finishWorkout(db, id);
+    cloud.failSets = true;
+    await expect(sync(db, cloud)).rejects.toThrow("connection lost");
+    expect(await unsent(db)).toBeGreaterThanOrEqual(2);
+    cloud.failSets = false;
+    await sync(db, cloud);
+    expect(await unsent(db)).toBe(0);
+    await logged();
+    expect(await unsent(db)).toBe(0);
+  });
+  it("leaves out damaged entries from a file and from the cloud", async () => {
+    const bad = { id: "z", kind: "weigh" as const, day: "2026-12-24", deleted: false, updated_at: "2026-12-24T00:00:00.000Z" };
+    expect(await restoreBackup(db, JSON.stringify({ workouts: [], sets: [], records: [bad] }))).toEqual({ added: 0, damaged: 1 });
+    await cloud.pushRecords([{ ...bad, data: {} } as CloudRecord]);
+    await sync(db, cloud);
+    expect(await db.records.get("z")).toBeUndefined();
+  });
+  it("accepts everything the app itself saves", async () => {
+    const { id } = await logged();
+    await saveDraft(db);
+    await finishWorkout(db, id);
+    await save(db, "food", food, "2026-12-24");
+    await save(db, "savedFood", { ...food, items: [food] });
+    await save(db, "weigh", { weight: 180, unit: "lb", at: new Date().toISOString() }, "2026-12-24");
+    await save(db, "routine", { title: "Mine", exercises: day.exercises });
+    await saveProgram(db, { name: "Mine", rounds: 2, days: [REST] });
+    await setSetting(db, "plan", null);
+    for (const r of await db.records.toArray()) expect(goodRecord(r), r.id).toBe(true);
+  });
+  it("brings targets, rest, tempo and series back on a new phone", async () => {
+    const { id, sets } = await logged();
+    await finishWorkout(db, id);
+    await db.records.delete(detailsId(id)); // as if finished on the old version
+    await saveOldDetails(db);
+    await sync(db, cloud);
+    const fresh = new LocalDb(`details${n}`);
+    await sync(fresh, cloud);
+    const pick = ({ series, target, rest, tempo }: typeof sets[number]) => ({ series, target, rest, tempo });
+    expect(pick((await fresh.sets.get(sets[0].id))!)).toEqual(pick(sets[0]));
+    await deleteWorkout(fresh, id);
+    expect((await fresh.records.get(detailsId(id)))!.deleted).toBe(true);
+  });
+});
+
+describe("own programs", () => {
+  it("runs through the days in order and reaches a new phone", async () => {
+    const a = await save(db, "routine", { title: "One", exercises: day.exercises });
+    const b = await save(db, "routine", { title: "Two", exercises: day.exercises });
+    await saveProgram(db, { name: "Mine", rounds: 2, days: [a, REST, b, a] });
+    await sync(db, cloud);
+    const fresh = new LocalDb(`own${n}`);
+    await sync(fresh, cloud);
+    const [own] = await ownPrograms(fresh);
+    const p = toProgram(own.id, own, await all(fresh, "routine"))!;
+    const plan = { programId: own.id, level: "Intermediate" as const, startedOn: "" };
+    expect(Array.from({ length: 6 }, (_, i) => nextUp(p, plan, i).day.title)).toEqual(["One", "Two", "One", "One", "Two", "One"]);
+    expect(nextUp(p, plan, 3).week).toBe(2);
+    expect(nextUp(p, plan, 6).done).toBe(true);
+    expect(await usedIn(fresh, a)).toEqual(["Mine"]);
+    expect(toProgram(own.id, own, [])).toBeNull();
+  });
+});
+
+it("a later edit wins even if the other phone's clock runs ahead", async () => {
+  await setSetting(db, "unit", "kg");
+  const ahead = new Date(Date.now() + 3_600_000).toISOString();
+  await db.records.update("setting:unit", { updated_at: ahead, dirty: 0 });
+  await setSetting(db, "unit", "lb");
+  expect((await db.records.get("setting:unit"))!.updated_at > ahead).toBe(true);
+  await remove(db, "setting:unit");
+  expect(await setting(db, "unit", "gone")).toBe("gone");
 });

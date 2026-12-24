@@ -1,18 +1,22 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useState } from "react";
 import { setCustomExercises } from "../data/exercises";
+import { setOwnPrograms } from "../data/programs";
 import type { Cloud } from "../lib/cloud";
 import { LocalDb } from "../lib/db";
+import { saveOldDetails } from "../lib/details";
 import { saveDraft } from "../lib/draft";
 import { DEMO_PEOPLE } from "../lib/demoCloud";
 import { noteFinishedProgram } from "../lib/plan";
-import { type CustomExercise, setSetting } from "../lib/records";
+import { ownPrograms, toProgram } from "../lib/ownPrograms";
+import { all, type CustomExercise, setSetting } from "../lib/records";
 import { active } from "../lib/session";
-import { sync } from "../lib/sync";
+import { sync, unsent } from "../lib/sync";
 import { Food } from "./Food";
 import { Logger } from "./Logger";
 import { Progress } from "./Progress";
 import { WorkoutTab } from "./Train";
+import { Trouble } from "./Trouble";
 import { You } from "./You";
 
 export function App({ cloud, hasLogins }: { cloud: Cloud; hasLogins: boolean }) {
@@ -70,13 +74,14 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   const [tab, setTab] = useState<(typeof TABS)[number]>("Workout");
   const [status, setStatus] = useState("Syncing…");
   const open = useLiveQuery(async () => (await active(db)) ?? null, [db]);
-  const waiting = useLiveQuery(async () => await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).count()
-    + await db.records.where("dirty").equals(1).count(), [db], 0);
+  const waiting = useLiveQuery(() => unsent(db), [db], 0);
   const custom = useLiveQuery(async () => {
     // Deleted ones keep their name, so old logs still read well.
     const rows = await db.records.where("kind").equals("exercise").toArray();
     setCustomExercises(rows.filter((r) => !r.deleted).map((r) => ({ id: r.id, ...(r.data as CustomExercise) })), rows.map((r) => [r.id, (r.data as CustomExercise).name]));
-    return rows.length;
+    const routines = await all(db, "routine");
+    setOwnPrograms((await ownPrograms(db)).map((p) => toProgram(p.id, p, routines)).filter((p) => p !== null));
+    return rows; // a new array each time, so screens redraw with the new names
   }, [db]);
 
   const runSync = useCallback(async () => {
@@ -91,7 +96,7 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
 
   useEffect(() => {
     void navigator.storage?.persist?.();
-    void moveOldPlan(db).then(runSync);
+    void moveOldPlan(db).then(() => saveOldDetails(db)).then(runSync);
     const wake = () => { if (document.visibilityState === "visible") void runSync(); };
     const offline = () => setStatus("Offline. Saved on this phone");
     window.addEventListener("online", runSync);
@@ -123,7 +128,7 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   if (open === undefined || custom === undefined) return null;
   const shown = waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`;
   const banner = status === SIGN_IN && <p role="alert" className="alert">{SIGN_IN}. New entries are only on this phone. <button onClick={onSignOut}>Sign in</button></p>;
-  if (open) return <Logger db={db} workout={open} status={shown} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} />;
+  if (open) return <Trouble key="logger" db={db}><Logger db={db} workout={open} status={shown} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} /></Trouble>;
   return (
     <>
       <header className="top">
@@ -131,10 +136,12 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
       </header>
       {banner}
       <main>
+        <Trouble key={tab} db={db}>
         {tab === "Workout" && <WorkoutTab db={db} />}
         {tab === "Nutrition" && <Food db={db} onSetUp={() => setTab("More")} />}
         {tab === "Dashboard" && <Progress db={db} />}
         {tab === "More" && <You db={db} cloud={cloud} onSync={runSync} onSignOut={onSignOut} />}
+        </Trouble>
       </main>
       <nav className="tabs">
         {TABS.map((t) => <button key={t} aria-current={t === tab ? "page" : undefined} onClick={() => setTab(t)}>{t}</button>)}

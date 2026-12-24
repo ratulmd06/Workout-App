@@ -1,5 +1,6 @@
-import { type Day, type Level, SET_NAMES } from "../data/programs";
-import { localDate } from "./dates";
+import { type Day, type Level, repsText, SET_NAMES } from "../data/programs";
+import { editTime, localDate } from "./dates";
+import { detailsId, saveDetails } from "./details";
 import { clearDraft } from "./draft";
 import type { LocalDb, SetRow, WorkoutRow } from "./db";
 import { type Lift, newRecords, type Unit } from "./metrics";
@@ -24,7 +25,7 @@ export async function startWorkout(db: LocalDb, day: Day, programId: string | nu
     let position = 0;
     const sets: SetRow[] = day.exercises.flatMap((e) => e.sets.map((s) => ({
       id: crypto.randomUUID(), workout_id: workout.id, exercise_id: e.exerciseId, position: position++,
-      series: e.series, tempo: e.tempo, set_type: s.type, target: s.reps[0] === s.reps[1] ? `${s.reps[0]}` : `${s.reps[0]}-${s.reps[1]}`,
+      series: e.series, tempo: e.tempo, set_type: s.type, target: repsText(s.reps),
       rest: s.rest, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: now, dirty: 1 as const,
     })));
     await db.workouts.add(workout);
@@ -92,10 +93,11 @@ export async function noteOn(db: LocalDb, id: string, note: string) {
 
 /** Removes a finished workout everywhere. */
 export async function deleteWorkout(db: LocalDb, id: string) {
-  await db.transaction("rw", db.workouts, db.sets, async () => {
-    const patch = { deleted: true, updated_at: stamp(), dirty: 1 as const };
-    await db.workouts.update(id, patch);
-    await db.sets.where("workout_id").equals(id).modify(patch);
+  await db.transaction("rw", db.workouts, db.sets, db.records, async () => {
+    const drop = (r: { deleted: boolean; updated_at: string; dirty: 0 | 1 }) => { r.deleted = true; r.updated_at = editTime(r.updated_at); r.dirty = 1; };
+    await db.workouts.where("id").equals(id).modify(drop);
+    await db.sets.where("workout_id").equals(id).modify(drop);
+    await db.records.where("id").equals(detailsId(id)).modify(drop);
   });
 }
 
@@ -120,6 +122,7 @@ export async function finishWorkout(db: LocalDb, id: string) {
     if (!sets.some((s) => s.done_at)) throw new Error("Log at least one set first");
     await db.sets.bulkDelete(sets.filter((s) => !s.done_at).map((s) => s.id));
     const now = stamp();
+    await saveDetails(db, id);
     await db.workouts.update(id, { finished_at: now, updated_at: now, dirty: 1 });
     await db.put("rest", null);
     await clearDraft(db, id);

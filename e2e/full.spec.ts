@@ -166,3 +166,47 @@ test("a workout in progress comes back after the phone's data is wiped", async (
   await page.getByRole("button", { name: "Continue workout" }).click();
   await expect(page.getByRole("region").first().getByLabel("Set 1 weight")).toHaveValue("40");
 });
+
+test("builds a private program and starts it", async ({ page }) => {
+  await page.getByRole("button", { name: /^Workout Builder/ }).click();
+  for (const title of ["Day One", "Day Two"]) {
+    await page.getByRole("button", { name: "Build a Workout" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(title);
+    await page.getByRole("button", { name: "Add Exercise" }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    await page.getByLabel("Set 1 reps").fill("Max");
+    await page.getByRole("button", { name: "Save workout" }).click();
+  }
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /^Explore Programs/ }).last().click();
+  await page.getByRole("button", { name: "Build a Program" }).click();
+  await page.getByLabel("Program name").fill("My Block");
+  await page.getByRole("button", { name: "Add workout day" }).click();
+  await page.getByRole("button", { name: "Add rest day" }).click();
+  await page.getByRole("button", { name: "Add workout day" }).click();
+  await page.getByLabel("Day 3", { exact: true }).selectOption({ label: "Day Two" });
+  await fits(page);
+  await page.getByRole("button", { name: "Save program" }).click();
+  await page.getByRole("button", { name: /^My Block/ }).click();
+  await fits(page);
+  await page.getByRole("button", { name: "Start program" }).click();
+  await expect(page.getByRole("heading", { name: "Day One" })).toBeVisible();
+  await expect(page.getByText(/My Block\. Round 1 of 4/)).toBeVisible();
+  await page.getByRole("button", { name: "Start Workout" }).click();
+  const card = page.getByRole("region").first();
+  await expect(card.getByLabel("Set 1 reps")).toHaveAttribute("placeholder", "Max");
+  await card.getByLabel("Set 1 weight").fill("20");
+  await card.getByLabel("Set 1 reps").fill("14");
+  await card.getByRole("button", { name: "Set 1 done" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("heading", { name: "Day Two" })).toBeVisible();
+});
+
+test("a damaged backup entry is skipped and every tab still opens", async ({ page }) => {
+  await tab(page, "More");
+  const bad = { workouts: [], sets: [], records: [{ id: "z", kind: "weigh", day: "2026-12-24", updated_at: new Date().toISOString() }] };
+  await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bad)) });
+  await expect(page.getByText("Nothing was missing. Skipped 1 damaged")).toBeVisible();
+  for (const name of ["Dashboard", "Nutrition", "Workout", "More"]) { await tab(page, name); await expect(page.getByRole("heading").first()).toBeVisible(); }
+});

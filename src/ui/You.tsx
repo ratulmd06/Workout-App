@@ -34,7 +34,8 @@ export function You({ db, cloud, onSync, onSignOut }: { db: LocalDb; cloud: Clou
   };
   const restore = async (file: File | undefined) => {
     if (!file) return;
-    try { const n = await restoreBackup(db, await file.text()); setFileNote(n ? `Brought back ${n} entries` : "Nothing was missing"); }
+    try { const { added, damaged } = await restoreBackup(db, await file.text());
+      setFileNote(`${added ? `Brought back ${added} entries` : "Nothing was missing"}${damaged ? `. Skipped ${damaged} damaged` : ""}`); }
     catch (e) { setFileNote((e as Error).message); }
   };
   return (

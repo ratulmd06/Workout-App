@@ -1,4 +1,6 @@
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
+import { goodRecord, goodSet, goodWorkout } from "./check";
+import { applyDetails } from "./details";
 import type { LocalDb, SetRow, WorkoutRow } from "./db";
 import type { SharedWeek } from "./streak";
 
@@ -54,6 +56,14 @@ async function push(db: LocalDb, cloud: Cloud): Promise<unknown> {
 
 type Synced = "workouts" | "sets" | "records";
 
+/** Finished work the cloud doesn't have yet. The open workout is saved as a draft record. */
+export async function unsent(db: LocalDb): Promise<number> {
+  const open = new Set(await db.workouts.filter((w) => w.finished_at === null).primaryKeys());
+  return await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).count()
+    + await db.sets.where("dirty").equals(1).filter((s) => s.done_at !== null && !open.has(s.workout_id)).count()
+    + await db.records.where("dirty").equals(1).count();
+}
+
 /** Only clean if nobody edited the row while it was being sent. */
 async function markClean(db: LocalDb, name: Synced, rows: { id: string; updated_at: string }[]) {
   await db.transaction("rw", db[name], async () => {
@@ -71,12 +81,14 @@ async function pull(db: LocalDb, cloud: Cloud) {
     const since = last === START ? START : new Date(Date.parse(last) - OVERLAP_MS).toISOString();
     const rows = name === "workouts" ? await cloud.pullWorkouts(since)
       : name === "sets" ? await cloud.pullSets(since) : await cloud.pullRecords(since);
+    const good = name === "workouts" ? goodWorkout : name === "sets" ? goodSet : goodRecord;
     let newest = last;
     await db.transaction("rw", db[name], db.kv, async () => {
       for (const row of rows) {
         const { synced_at, ...rest } = row as CloudSet & CloudWorkout & CloudRecord & { user_id?: string };
         delete rest.user_id;
         if (synced_at && Date.parse(synced_at) > Date.parse(newest)) newest = synced_at;
+        if (!good(row)) continue;
         const mine = await db[name].get(row.id);
         if (mine && Date.parse(mine.updated_at) >= Date.parse(row.updated_at)) continue;
         if (name === "workouts") await db.workouts.put({ ...rest, dirty: 0 });
@@ -85,6 +97,7 @@ async function pull(db: LocalDb, cloud: Cloud) {
       }
       await db.put(cursor, newest);
     });
+    if (name === "records") await applyDetails(db, (rows as CloudRecord[]).filter(goodRecord));
   }
 }
 

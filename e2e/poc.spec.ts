@@ -35,7 +35,7 @@ test("logs a workout offline, survives a restart, and syncs later", async ({ pag
   await expect(again.getByRole("region", { name: "Barbell Bench Press" }).getByLabel("Set 3 weight")).toHaveValue("165");
   await again.getByRole("button", { name: "Finish" }).click();
   await again.getByRole("button", { name: "Save workout" }).click();
-  await expect(again.getByRole("status")).toContainText("2 waiting");
+  await expect(again.getByRole("status")).toContainText("5 waiting");
 
   await context.setOffline(false);
   await expect(again.getByRole("status")).toHaveText("Synced");

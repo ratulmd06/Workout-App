@@ -27,6 +27,8 @@ export interface PlannedExercise { series: string; exerciseId: string; tempo?: s
 export interface Day { id: string; title: string; exercises: PlannedExercise[] }
 export interface Phase { name: string; weeks: [number, number]; focus: string; days: Day[] }
 export interface Program {
+  /** Built by the person from their own workouts. */
+  own?: boolean;
   id: string; name: string; style: Style; weeks: number; minutes: string; about: string;
   /** The week in order, by level. "rest" is a rest day. */
   schedule: Record<Level, string[]>;
@@ -435,5 +437,12 @@ function build(src: Source): Program {
 }
 
 export const PROGRAMS: Program[] = SOURCES.map(build);
-export const program = (id: string) => PROGRAMS.find((p) => p.id === id);
+let mine: Program[] = [];
+/** The signed-in person's own programs, looked up like the built-in ones. */
+export function setOwnPrograms(list: Program[]) { mine = list; }
+export const program = (id: string) => PROGRAMS.find((p) => p.id === id) ?? mine.find((p) => p.id === id);
+/** One pass through the schedule. Own programs can be longer or shorter than a week. */
+export const roundName = (p: Program) => (p.own && p.schedule.Beginner.length !== 7 ? "Round" : "Week");
+/** 0 to 0 means as many as possible. */
+export const repsText = ([low, high]: [number, number]) => (high === 0 ? "Max" : low === high ? `${low}` : `${low}-${high}`);
 export const daysPerWeek = (p: Program, level: Level) => p.schedule[level].filter((d) => d !== "rest").length;
