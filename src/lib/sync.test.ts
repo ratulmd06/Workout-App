@@ -354,7 +354,7 @@ describe("own programs", () => {
 it("keeps phases, a new order and a phase restart in step", async () => {
   const a = await save(db, "routine", { title: "One", exercises: day.exercises });
   const b = await save(db, "routine", { title: "Two", exercises: day.exercises });
-  const id = await saveProgram(db, { name: "Mine", level: "Intermediate", rounds: 4, days: [a, b, REST, b, REST], later: [{ rounds: 3, days: [b, REST] }] });
+  const id = await saveProgram(db, { name: "Mine", level: "Intermediate", about: "Mine alone", rounds: 4, days: [a, b, REST, b, REST], later: [{ rounds: 3, days: [b, REST] }] });
   const load = async () => toProgram(id, (await ownPrograms(db))[0], await all(db, "routine"))!;
   let p = await load();
   expect(p.phases.map((x) => [x.name, x.weeks, x.schedule.length])).toEqual([["Phase 1", [1, 3], 20], ["Phase 2", [4, 4], 6]]);
@@ -366,7 +366,7 @@ it("keeps phases, a new order and a phase restart in step", async () => {
   p = await load();
   expect(nextUp(p, 0).day.title).toBe("Two");
   expect(p.phases[1].schedule).toHaveLength(6);
-  expect(p.level).toBe("Intermediate");
+  expect([p.level, p.about]).toEqual(["Intermediate", "Mine alone"]);
   await reorder(db, id, 0);
   expect(nextUp(await load(), 0).day.title).toBe("One");
 

@@ -61,7 +61,7 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
     <>
       <div className="pagebar"><button className="round" aria-label="Back" onClick={onBack}><Icon name="back" /></button>
         {next && <button className="round" aria-label="Restart" onClick={() => setSheet("restart")}><Icon name="restart" /></button>}</div>
-      <header className="hero">{prog.level && <p className="muted">{prog.level}</p>}<h1>{prog.name}</h1><button className="pill" onClick={() => setSheet("phase")}>{phase.name} ›</button></header>
+      <header className="hero">{prog.level && <p className="muted">{prog.level}</p>}<h1>{prog.name}</h1>{prog.about && <p>{prog.about}</p>}<button className="pill" onClick={() => setSheet("phase")}>{phase.name} ›</button></header>
       <Stats items={[[`${span(perWeek)}x`, "Per week"], [phase.weeks[1] - phase.weeks[0] + 1, "Weeks"], [minutes.length ? span(minutes) : "–", "Minutes"]]} />
       <div className="segments" role="group" aria-label="View">
         {(["Overview", "Program"] as const).map((t) => <button key={t} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
