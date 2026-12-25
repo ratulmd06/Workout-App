@@ -110,6 +110,10 @@ sissy|Sissy Squat|Quads||Bodyweight
 single_press|Single-Leg Press|Quads|Glutes|Machine
 single_curl|Standing Single-Leg Curl|Hamstrings||Machine
 donkey_calf|Donkey Calf Raise|Calves||Machine
+smith_incline|Smith Machine Incline Press|Chest|Shoulders,Triceps|Machine
+incline_pullover|Incline Dumbbell Pullover|Chest|Back|Dumbbell
+arnold_press|Seated Arnold Press|Shoulders|Triceps|Dumbbell
+arm_pushdown|Single-Arm Cable Pushdown|Triceps||Cable
 `;
 
 export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {
