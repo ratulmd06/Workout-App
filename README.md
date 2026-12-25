@@ -8,7 +8,7 @@ A training log for exactly two people. Each has a private account. The only thin
 
 ## What it does
 
-- **Your own programs.** Build workouts, put them in order with rest days, and the app always shows the next one. They are stored only in your account.
+- **Your own programs.** Build workouts, put them in order with rest days and phases, and the app opens on the next one. See every day up front, drag days into a new order, mark one off or restart. They are stored only in your account.
 - **A workout builder**, an exercise library, a calendar, 11 set types, supersets, notes, swaps and personal records.
 - **Nutrition.** Calorie and macro targets with the math shown, common foods offline, packaged foods and barcodes from [Open Food Facts](https://openfoodfacts.org), saved foods and meals.
 - **A dashboard** with body weight and strength charts, habits, lifetime stats and medals.

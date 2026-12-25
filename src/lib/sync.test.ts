@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { type Day, setOwnPrograms } from "../data/programs";
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
 import { LocalDb } from "./db";
-import { active, discardWorkout, editSet, finishWorkout, history, moveRest, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
+import { active, discardWorkout, editSet, finishWorkout, history, markOff, moveRest, type Plan, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
 import { all, between, onDay, type Rec, remove, save, setSetting, setting } from "./records";
 import { finishedInPlan, noteFinishedProgram } from "./plan";
 import { addSet, deleteWorkout, removeSet, swapExercise } from "./session";
@@ -11,8 +11,8 @@ import { makeBackup, restoreBackup } from "./backup";
 import { findDraft, resumeDraft, saveDraft } from "./draft";
 import { goodRecord } from "./check";
 import { detailsId, saveOldDetails } from "./details";
-import { ownPrograms, REST, saveProgram, toProgram, usedIn } from "./ownPrograms";
-import { nextUp } from "./plan";
+import { ownPrograms, reorder, REST, saveProgram, toProgram, usedIn } from "./ownPrograms";
+import { nextUp, startPlan } from "./plan";
 import { sync, unsent } from "./sync";
 
 class FakeCloud implements Cloud {
@@ -343,13 +343,40 @@ describe("own programs", () => {
     await sync(fresh, cloud);
     const [own] = await ownPrograms(fresh);
     const p = toProgram(own.id, own, await all(fresh, "routine"))!;
-    const plan = { programId: own.id, level: "Intermediate" as const, startedOn: "" };
-    expect(Array.from({ length: 6 }, (_, i) => nextUp(p, plan, i).day.title)).toEqual(["One", "Two", "One", "One", "Two", "One"]);
-    expect(nextUp(p, plan, 3).week).toBe(2);
-    expect(nextUp(p, plan, 6).done).toBe(true);
+    expect(Array.from({ length: 6 }, (_, i) => nextUp(p, i).day.title)).toEqual(["One", "Two", "One", "One", "Two", "One"]);
+    expect(nextUp(p, 3).number).toBe(5);
+    expect(nextUp(p, 6).done).toBe(true);
     expect(await usedIn(fresh, a)).toEqual(["Mine"]);
     expect(toProgram(own.id, own, [])).toBeNull();
   });
+});
+
+it("keeps phases, a new order and a phase restart in step", async () => {
+  const a = await save(db, "routine", { title: "One", exercises: day.exercises });
+  const b = await save(db, "routine", { title: "Two", exercises: day.exercises });
+  const id = await saveProgram(db, { name: "Mine", rounds: 4, days: [a, b, REST, b, REST], later: [{ rounds: 3, days: [b, REST] }] });
+  const load = async () => toProgram(id, (await ownPrograms(db))[0], await all(db, "routine"))!;
+  let p = await load();
+  expect(p.phases.map((x) => [x.name, x.weeks, x.schedule.length])).toEqual([["Phase 1", [1, 3], 20], ["Phase 2", [4, 4], 6]]);
+  expect([nextUp(p, 1).number, nextUp(p, 3).number, nextUp(p, 3).week]).toEqual([2, 6, 1]);
+  expect(nextUp(p, 12)).toMatchObject({ number: 1, week: 4, done: false });
+  expect(nextUp(p, 15).done).toBe(true);
+
+  await reorder(db, id, 0, [b, a, ...p.phases[0].schedule.slice(2)]);
+  p = await load();
+  expect(nextUp(p, 0).day.title).toBe("Two");
+  expect(p.phases[1].schedule).toHaveLength(6);
+  await reorder(db, id, 0);
+  expect(nextUp(await load(), 0).day.title).toBe("One");
+
+  await startPlan(db, p, p.phases[1]);
+  const plan = (await setting<Plan | null>(db, "plan", null))!;
+  expect(nextUp(p, await finishedInPlan(db, plan))).toMatchObject({ number: 1, week: 4 });
+  await markOff(db, p.phases[1].days[0], id);
+  expect(nextUp(p, await finishedInPlan(db, plan)).number).toBe(3);
+  await startPlan(db, p);
+  expect(nextUp(p, await finishedInPlan(db, (await setting<Plan | null>(db, "plan", null))!)).number).toBe(1);
+  expect((await db.records.toArray()).every(goodRecord)).toBe(true);
 });
 
 it("a later edit wins even if the other phone's clock runs ahead", async () => {

@@ -7,6 +7,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("Synced");
 });
 const tab = (page: Page, name: string) => page.getByRole("navigation").getByRole("button", { name }).click();
+const menu = async (page: Page, name: string) => { await page.getByRole("button", { name: "Menu" }).click(); await page.getByRole("dialog").getByRole("button", { name }).click(); };
 /** Nothing may stick out of a phone screen. */
 const fits = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
@@ -85,10 +86,10 @@ test("builds a workout with a superset, schedules it and starts it", async ({ pa
   await fits(page);
   await page.getByRole("button", { name: "Save workout" }).click();
   await page.getByText("Hotel Gym").click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Push-Up" })).toContainText("A2");
+  await expect(page.getByText("A1/A2 series")).toBeVisible();
 
   await page.getByRole("button", { name: "‹ Workout" }).click();
-  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await menu(page, "Calendar");
   await page.getByLabel("Schedule a workout").selectOption({ label: "Hotel Gym" });
   await expect(page.getByRole("listitem").filter({ hasText: "Hotel Gym" })).toContainText("Scheduled");
   await fits(page);
@@ -152,14 +153,11 @@ test("changes name, goal, units and targets, and shows medals", async ({ page })
 });
 
 test("a workout in progress comes back after the phone's data is wiped", async ({ page }) => {
-  await page.getByRole("button", { name: "Explore Programs", exact: true }).click();
-  await page.getByRole("button", { name: /^Sample Split/ }).click();
-  await page.getByRole("button", { name: "Start program" }).click();
-  await page.getByRole("button", { name: "Start Workout" }).click();
+  await page.getByRole("button", { name: "Start Day 1" }).click();
   const card = page.getByRole("region").first();
   await card.getByLabel("Set 1 weight").fill("40");
   await card.getByRole("button", { name: "Set 1 done" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-3")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-3")!)), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-4")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-4")!)), { timeout: 10000 }).toBe(true);
   await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
   await page.reload();
   await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
@@ -178,9 +176,10 @@ test("builds a private program and starts it", async ({ page }) => {
     await page.getByRole("button", { name: "Save workout" }).click();
   }
   await page.getByRole("button", { name: "‹ Workout" }).click();
-  await page.getByRole("button", { name: /^Explore Programs/ }).last().click();
+  await menu(page, "All programs");
   await page.getByRole("button", { name: "Build a Program" }).click();
   await page.getByLabel("Program name").fill("My Block");
+  await page.getByLabel("Times through").fill("4");
   await page.getByRole("button", { name: "Add workout day" }).click();
   await page.getByRole("button", { name: "Add rest day" }).click();
   await page.getByRole("button", { name: "Add workout day" }).click();
@@ -191,8 +190,8 @@ test("builds a private program and starts it", async ({ page }) => {
   await fits(page);
   await page.getByRole("button", { name: "Start program" }).click();
   await expect(page.getByRole("heading", { name: "Day One" })).toBeVisible();
-  await expect(page.getByText(/My Block\. Round 1 of 4/)).toBeVisible();
-  await page.getByRole("button", { name: "Start Workout" }).click();
+  await expect(page.getByRole("button", { name: "My Block › Phase 1" })).toBeVisible();
+  await page.getByRole("button", { name: "Start Day 1" }).click();
   const card = page.getByRole("region").first();
   await expect(card.getByLabel("Set 1 reps")).toHaveAttribute("placeholder", "Max");
   await card.getByLabel("Set 1 weight").fill("20");
@@ -218,7 +217,7 @@ test("a plan from a removed program leaves the app working and the logs whole", 
   await expect(page.getByText(/Brought back 1/)).toBeVisible();
   await tab(page, "Workout");
   await expect(page.getByRole("heading", { name: "Pick a program" })).toBeVisible();
-  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await menu(page, "Calendar");
   await expect(page.getByLabel("Schedule a workout")).toBeVisible();
   await page.getByRole("button", { name: "‹ Workout" }).click();
   await page.getByRole("button", { name: /Workout Logs/ }).click();
@@ -239,19 +238,69 @@ test("a program's own workout is kept out of Workout Builder and edited in the p
   await expect(page.getByText("Push A")).toBeVisible();
   await expect(page.getByText("Heavy Day")).toHaveCount(0);
   await page.getByRole("button", { name: "‹ Workout" }).click();
-  await page.getByRole("button", { name: /^Explore Programs/ }).last().click();
+  await menu(page, "All programs");
   await page.getByRole("button", { name: /^My Split/ }).click();
-  await expect(page.getByText("Phase 1, weeks 1–3. 1 workout a week.")).toBeVisible();
-  await page.locator("summary", { hasText: "Heavy Day" }).click();
+  await page.getByRole("button", { name: /Heavy Day/ }).first().click();
   await expect(page.getByText("Reps: 10 8 6")).toBeVisible();
   await expect(page.getByText("Tempo: 3/0/1/0")).toBeVisible();
   await page.getByRole("button", { name: "Edit workout" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Heavier Day");
   await page.getByRole("button", { name: "Save workout" }).click();
-  await expect(page.locator("summary", { hasText: "Heavier Day" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Heavier Day" })).toBeVisible();
   await fits(page);
+  await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Start program" }).click();
-  await expect(page.getByText("My Split. Week 1 of 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My Split › Phase 1" })).toBeVisible();
   await page.getByRole("button", { name: /^Workout Builder/ }).click();
   await expect(page.getByText("Heavier Day")).toHaveCount(0);
+});
+
+test("shows every day, marks one off, changes the order and restarts", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Push A" })).toBeVisible();
+  await page.getByRole("button", { name: "Day 3, rest" }).click();
+  await expect(page.getByRole("heading", { name: "Rest Day" })).toBeVisible();
+  await page.getByRole("button", { name: "Day 1, Push A" }).click();
+  await fits(page);
+  await page.getByRole("button", { name: "View workout" }).click();
+  await expect(page.getByText("C1/C2 series")).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Schedule" }).click();
+  await page.getByRole("button", { name: "Add to calendar" }).click();
+  await expect(page.getByText(/^Scheduled for/)).toBeVisible();
+  await page.getByRole("button", { name: "Mark Off" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Mark Off" }).click();
+  await expect(page.getByRole("button", { name: "Start Day 2" })).toBeVisible();
+  await expect(page.getByText("You: 1 of 4 workouts")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sample Split › Phase 1" }).click();
+  const rows = page.locator(".days li");
+  await expect(rows).toHaveCount(28);
+  await expect(rows.nth(0)).toContainText("Done");
+  await expect(rows.nth(2)).toContainText("Rest Day");
+  await fits(page);
+  const grip = (n: number) => page.getByRole("button", { name: `Move day ${n}`, exact: true });
+  await expect(grip(1)).toHaveCount(0);
+  await grip(4).evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const from = (await grip(4).boundingBox())!;
+  const to = (await grip(2).boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 20, to.y + 30, { steps: 5 });
+  await page.mouse.move(to.x + 20, to.y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows.nth(1)).toContainText("Legs A");
+  await expect(rows.nth(2)).toContainText("Pull A");
+  await expect(rows).toHaveCount(28);
+  await page.getByRole("button", { name: "Reset order" }).click();
+  await expect(rows.nth(1)).toContainText("Pull A");
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page.getByText("Workout split")).toBeVisible();
+  await expect(page.locator(".splitdays li")).toHaveCount(7);
+  await page.getByRole("button", { name: "Back" }).click();
+
+  await menu(page, "Restart phase");
+  await page.getByRole("dialog").getByRole("button", { name: "Restart", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
+  await expect(page.locator("details")).toHaveCount(21);
 });

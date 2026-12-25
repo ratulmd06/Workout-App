@@ -21,23 +21,23 @@ export const SET_HELP: Record<SetType, string> = {
 export interface PlannedSet { type: SetType; reps: [number, number]; rest: number }
 export interface PlannedExercise { series: string; exerciseId: string; tempo?: string; sets: PlannedSet[] }
 export interface Day { id: string; title: string; exercises: PlannedExercise[] }
-export interface Phase { name: string; weeks: [number, number]; focus: string; days: Day[] }
-/** Made from a person's own workouts, see lib/ownPrograms.ts. The app ships with no programs of its own. */
-export interface Program {
-  id: string; name: string;
-  /** Times through the schedule. */
-  weeks: number;
-  /** The days in order. "rest" is a rest day. */
+export interface Phase {
+  name: string;
+  /** Its place in the saved program, and whether its days were put in a new order. */
+  source: number;
+  moved: boolean;
+  /** First and last week, counted across the whole program. */
+  weeks: [number, number];
+  /** Every day in order. "rest" is a rest day. */
   schedule: string[];
-  phases: Phase[];
+  days: Day[];
 }
+/** Made from a person's own workouts, see lib/ownPrograms.ts. The app ships with no programs of its own. */
+export interface Program { id: string; name: string; phases: Phase[] }
 
 let mine: Program[] = [];
 /** The signed-in person's programs. */
 export function setOwnPrograms(list: Program[]) { mine = list; }
 export const program = (id: string) => mine.find((p) => p.id === id);
-/** One pass through the schedule. It can be longer or shorter than a week. */
-export const roundName = (p: Program) => (p.schedule.length === 7 ? "Week" : "Round");
 /** 0 to 0 means as many as possible. */
 export const repsText = ([low, high]: [number, number]) => (high === 0 ? "Max" : low === high ? `${low}` : `${low}-${high}`);
-export const daysPerRound = (p: Program) => p.schedule.filter((d) => d !== "rest").length;

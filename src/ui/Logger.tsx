@@ -8,7 +8,7 @@ import { SET_HELP } from "../data/programs";
 import { addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, tickSet, untickSet } from "../lib/session";
 import { Sheet, Targets } from "./bits";
 import { PickExercise } from "./Builder";
-import { ExerciseSheet } from "./Train";
+import { ExerciseSheet } from "./ExerciseSheet";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 

@@ -2,11 +2,11 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { exerciseName } from "../data/exercises";
 import { type PlannedExercise, repsText } from "../data/programs";
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, side, onClose, children }: { title: string; /** Slides in from the right, for menus. */ side?: boolean; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { box.current?.showModal(); }, []);
   return (
-    <dialog ref={box} className="panel" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={box} className={side ? "panel side" : "panel"} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <header><h2>{title}</h2><button className="link" onClick={onClose}>Close</button></header>
       {children}
     </dialog>
@@ -45,10 +45,53 @@ export const Targets = ({ reps, tempo }: { reps: string[]; tempo?: string }) => 
     {tempo && <p className="muted">Tempo: {tempo.replaceAll("-", "/")}</p>}
   </div>
 );
-export const ExerciseList = ({ exercises }: { exercises: PlannedExercise[] }) => (
-  <ol className="lifts">
-    {exercises.map((e, i) => (
-      <li key={i}><b>{e.series}</b><div><h3>{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((s) => repsText(s.reps))} tempo={e.tempo} /></div></li>
-    ))}
-  </ol>
+/** Exercises by series: A on its own, B1 and B2 as a superset. */
+export function ExerciseList({ exercises, onInfo }: { exercises: PlannedExercise[]; onInfo?: (id: string) => void }) {
+  const groups: PlannedExercise[][] = [];
+  for (const e of exercises) {
+    const last = groups.at(-1);
+    if (last && last[0].series[0] === e.series[0]) last.push(e); else groups.push([e]);
+  }
+  return (
+    <div className="lifts">
+      {groups.map((group, g) => (
+        <section key={g}>
+          <p className="split series"><span>{group.map((e) => e.series).join("/")} series</span>{group.length > 1 && <em>Superset</em>}</p>
+          <ul>{group.map((e, i) => (
+            <li key={i}>
+              <div><h3>{group.length > 1 && <b>{e.series} </b>}{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((x) => repsText(x.reps))} tempo={e.tempo} /></div>
+              {onInfo && <button className="more" aria-label={`About ${exerciseName(e.exerciseId)}`} onClick={() => onInfo(e.exerciseId)}>⋯</button>}
+            </li>
+          ))}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+const PATHS = {
+  menu: "M4 7h16M8 12h12M4 17h16", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", restart: "M4 5v5h5M4.6 10a8 8 0 1 1-.4 4", check: "M5 12.5l4.5 4.5L19 7.5",
+  lift: "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", date: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4", clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+};
+export const Icon = ({ name }: { name: keyof typeof PATHS | "moon" }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">{name === "moon"
+    ? <path d="M20 14.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 10.5z" fill="currentColor" stroke="none" />
+    : <path d={PATHS[name]} />}</svg>
 );
+
+export const Stats = ({ items }: { items: [string | number, string][] }) => (
+  <dl className="stats">{items.map(([value, name]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+);
+
+/** A question in the middle of the screen. */
+export function Ask({ title, text, yes, onYes, onClose }: { title: string; text: string; yes: string; onYes: () => void; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => { box.current?.showModal(); }, []);
+  return (
+    <dialog ref={box} className="ask" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <h2>{title}</h2><p className="muted">{text}</p>
+      <div className="pair"><button onClick={onClose}>Cancel</button><button className="primary" onClick={onYes}>{yes}</button></div>
+    </dialog>
+  );
+}

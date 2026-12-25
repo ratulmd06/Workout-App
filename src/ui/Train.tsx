@@ -1,43 +1,48 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
-import { EQUIPMENT, exerciseInfo, MUSCLES } from "../data/exercises";
+import { EQUIPMENT, MUSCLES } from "../data/exercises";
 import { program } from "../data/programs";
 import { addDays, localDate, weekStart } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
 import { all, between, type Planned, type Rec, remove, save, setting } from "../lib/records";
-import { history, type Plan, startWorkout } from "../lib/session";
+import { type Plan, startWorkout } from "../lib/session";
 import { looseRoutines, usedIn } from "../lib/ownPrograms";
-import { routineDay } from "../lib/plan";
-import { best } from "../lib/metrics";
+import { type ProgramDay, routineDay } from "../lib/plan";
 import { ExerciseList, nice, Sheet } from "./bits";
 import { Builder, Rows, useFilter } from "./Builder";
+import { ExerciseSheet } from "./ExerciseSheet";
 import { History } from "./History";
 import { Home } from "./Home";
+import { ProgramPage } from "./Program";
 import { Programs } from "./Programs";
 
-type View = "home" | "programs" | "logs" | "library" | "builder" | "calendar";
-const PAGES: [Exclude<View, "home">, string, string][] = [
-  ["programs", "Explore Programs", "Your programs, built from your workouts"],
-  ["logs", "Workout Logs", "Everything you've finished"],
+type View = "home" | "programs" | "program" | "logs" | "library" | "builder" | "calendar";
+const PAGES: [View, string, string][] = [
+  ["logs", "Workout Logs", "Your past workouts"],
   ["library", "Exercise Library", "Search by muscle or equipment"],
   ["builder", "Workout Builder", "Make your own workouts"],
-  ["calendar", "Calendar", "Completed, scheduled and missed"],
 ];
 
 export function WorkoutTab({ db }: { db: LocalDb }) {
   const [view, setView] = useState<View>("home");
-  const home = () => setView("home");
+  const [programId, setProgramId] = useState("");
+  const [from, setFrom] = useState<View>("home");
+  const [day, setDay] = useState<ProgramDay | null>(null);
+  const go = (next: View) => { setView(next); window.scrollTo(0, 0); };
+  const home = () => go("home");
+  const openProgram = (id: string, at: ProgramDay | null = null) => { setProgramId(id); setDay(at); setFrom(view); go("program"); };
+  if (view === "program") return <ProgramPage db={db} id={programId} at={day} onBack={() => go(from)} onStarted={home} />;
   if (view === "home") return (
     <>
-      <Home db={db} onBrowse={() => setView("programs")} />
-      <ul className="cards">{PAGES.map(([v, name, hint]) => <li key={v}><button onClick={() => setView(v)}><b>{name}</b><span className="muted">{hint}</span></button></li>)}</ul>
+      <Home db={db} onOpen={openProgram} onGo={go} />
+      <ul className="rows links">{PAGES.map(([v, name, hint]) => <li key={v}><button onClick={() => go(v)}><b>{name}</b><span>{hint}</span></button></li>)}</ul>
     </>
   );
   return (
     <>
       <button className="link back" onClick={home}>‹ Workout</button>
-      {view === "programs" && <Programs db={db} onChosen={home} />}
+      {view === "programs" && <Programs db={db} onOpen={openProgram} />}
       {view === "logs" && <History db={db} />}
       {view === "library" && <Library db={db} />}
       {view === "builder" && <Mine db={db} />}
@@ -45,6 +50,7 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
     </>
   );
 }
+export type GoTo = (view: "programs" | "logs" | "calendar") => void;
 
 function Mine({ db }: { db: LocalDb }) {
   const rows = useLiveQuery(() => looseRoutines(db), [db]);
@@ -88,29 +94,6 @@ function Library({ db }: { db: LocalDb }) {
       {open && <ExerciseSheet db={db} id={open} onClose={() => setOpen(null)} />}
       {adding && <NewExercise db={db} onClose={() => setAdding(false)} />}
     </section>
-  );
-}
-
-export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; onClose: () => void }) {
-  const info = exerciseInfo(id);
-  const data = useLiveQuery(async () => {
-    const unit = await setting<Unit>(db, "unit", "lb");
-    const lifts = await history(db, id);
-    return { unit, lifts, record: best(lifts, unit), own: Boolean(await db.records.get(id)) };
-  }, [db, id]);
-  if (!data) return null;
-  return (
-    <Sheet title={info.name} onClose={onClose}>
-      <p className="muted">{[info.primary, ...info.secondary].filter(Boolean).join(", ")}{info.equipment && `. ${info.equipment}`}</p>
-      {data.lifts.length === 0 ? <p>You haven't logged this one yet.</p> : (
-        <>
-          <p>Best estimated 1-rep max <b>{Math.round(data.record.estMax)} {data.unit}</b>. Heaviest lift <b>{Math.round(data.record.heaviest * 10) / 10} {data.unit}</b>.</p>
-          <ol className="plain">{[...data.lifts].reverse().slice(0, 40).map((l) => <li key={l.id}>{nice(localDate(new Date(l.done_at)))}<span>{l.weight} {l.unit} × {l.reps}</span></li>)}</ol>
-        </>
-      )}
-      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${info.name} form`)}`} target="_blank" rel="noreferrer">Search YouTube for a demo</a>
-      {data.own && <button className="danger" onClick={async () => { await remove(db, id); onClose(); }}>Delete this exercise</button>}
-    </Sheet>
   );
 }
 
@@ -158,7 +141,7 @@ function Calendar({ db }: { db: LocalDb }) {
   const state = (d: string) => data.done.some((w) => w.local_date === d) ? "completed" : data.planned.some((p) => p.day === d) ? (d < today ? "missed" : "scheduled") : "";
   const prog = data.plan ? program(data.plan.programId) : undefined;
   const options: Planned[] = [
-    ...(prog && data.plan ? prog.phases[0].days.map((d) => ({ title: d.title, programId: prog.id, level: data.plan!.level, dayId: d.id })) : []),
+    ...(prog && data.plan ? [...new Map(prog.phases.flatMap((x) => x.days).map((d) => [d.id, d])).values()].map((d) => ({ title: d.title, programId: prog.id, level: data.plan!.level, dayId: d.id })) : []),
     ...data.routines.map((r) => ({ title: r.data.title, routineId: r.id })),
   ];
   const cells = Array.from({ length: 42 }, (_, i) => addDays(first, i));

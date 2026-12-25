@@ -35,6 +35,15 @@ export async function startWorkout(db: LocalDb, day: Day, programId: string | nu
   });
 }
 
+/** Logs a workout as done without any sets. Deleting it from the logs undoes it. */
+export async function markOff(db: LocalDb, day: Day, programId: string) {
+  const now = stamp();
+  await db.workouts.add({
+    id: crypto.randomUUID(), title: day.title, program_id: programId, day_id: day.id,
+    started_at: now, finished_at: now, local_date: localDate(), deleted: false, updated_at: now, dirty: 1,
+  });
+}
+
 /** Saves what is typed straight away, so a crash can't lose it. */
 export async function editSet(db: LocalDb, id: string, patch: { reps?: number | null; weight?: number | null }) {
   await db.sets.update(id, { ...patch, updated_at: stamp(), dirty: 1 });
@@ -142,5 +151,5 @@ export async function discardWorkout(db: LocalDb, id: string) {
 }
 
 /** `level` is no longer used, but phones on an older version drop a plan without it. */
-export interface Plan { programId: string; level: string; startedOn: string }
+export interface Plan { programId: string; level: string; startedOn: string; /** Workouts before the phase it was started from. */ skip?: number }
 export const setName = (s: SetRow) => SET_NAMES[s.set_type] ?? s.set_type;

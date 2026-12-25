@@ -14,7 +14,7 @@ export const DEMO_PEOPLE = [
   { id: "demo-alex", name: "Alex", email: "alex@example.com" },
   { id: "demo-sam", name: "Sam", email: "sam@example.com" },
 ];
-const KEY = "demo-cloud-3";
+const KEY = "demo-cloud-4";
 const SESSION = "demo-session";
 
 /** A sample program for the made-up people. Real accounts start with none. */
@@ -60,6 +60,7 @@ function seed(): Store {
       store.records.push({ id, kind, day, data, user_id: p.id, deleted: false, updated_at: `${addDays(monday, -40)}T00:00:00.000Z`, synced_at: `${addDays(monday, -40)}T00:00:00.000Z` });
     for (const { id, ...workout } of SAMPLE) add(id, "routine", null, workout);
     add("program:sample", "setting", null, { value: SAMPLE_PROGRAM });
+    add("setting:plan", "setting", null, { value: { programId: "program:sample", level: "Intermediate", startedOn: `${monday}T00:00:00.000Z` } });
     const alex = p.name === "Alex";
     add("setting:body", "setting", null, { value: { sex: alex ? "male" : "female", birth: "1998-04-12", heightCm: alex ? 180 : 168, activity: "moderate", goal: alex ? "cut" : "recomp" } });
     for (let i = 1; i <= 36; i++) {

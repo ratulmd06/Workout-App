@@ -27,10 +27,11 @@ const planned = (e: unknown) => obj(e) && text(e.series, e.exerciseId) && Array.
   && list(e.sets, (s) => obj(s) && setType(s.type) && numbers(s.rest) && Array.isArray(s.reps) && s.reps.length === 2 && numbers(...s.reps));
 
 function goodSetting(id: string, v: unknown): boolean {
-  if (id.startsWith("program:")) return obj(v) && text(v.name) && numbers(v.rounds) && (v.rounds as number) >= 1 && list(v.days, (d) => text(d));
+  if (id.startsWith("program:")) return obj(v) && text(v.name) && numbers(v.rounds) && (v.rounds as number) >= 1 && list(v.days, (d) => text(d)) && (v.moved === undefined || list(v.moved, (d) => text(d)))
+    && (v.later === undefined || list(v.later, (x) => obj(x) && numbers(x.rounds) && (x.rounds as number) >= 1 && list(x.days, (d) => text(d)) && (x.moved === undefined || list(x.moved, (d) => text(d)))));
   if (id.startsWith("details:")) return obj(v) && Object.values(v).every(obj);
   switch (id) {
-    case "setting:plan": return v === null || (obj(v) && text(v.programId) && time(v.startedOn));
+    case "setting:plan": return v === null || (obj(v) && text(v.programId) && time(v.startedOn) && (v.skip === undefined || numbers(v.skip)));
     case "setting:openWorkout": return v === null || (obj(v) && goodWorkout(v.workout) && list(v.sets, goodSet));
     case "setting:body": return v === null || (obj(v) && text(v.sex, v.birth, v.activity, v.goal) && numbers(v.heightCm));
     case "setting:macros": return v === null || (obj(v) && numbers(v.kcal, v.protein, v.carbs, v.fat));
