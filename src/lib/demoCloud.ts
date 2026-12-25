@@ -14,7 +14,7 @@ export const DEMO_PEOPLE = [
   { id: "demo-alex", name: "Alex", email: "alex@example.com" },
   { id: "demo-sam", name: "Sam", email: "sam@example.com" },
 ];
-const KEY = "demo-cloud-7";
+const KEY = "demo-cloud-8";
 const SESSION = "demo-session";
 
 /** A sample program for the made-up people. Real accounts start with none. */
@@ -70,6 +70,7 @@ function seed(): Store {
     add("setting:plan", "setting", null, { value: { programId: "program:sample", level: "Intermediate", startedOn: `${monday}T00:00:00.000Z` } });
     const alex = p.name === "Alex";
     add("setting:profile", "setting", null, { value: alex ? { birth: "1996-04-12", heightCm: 180.3, level: "Intermediate", goal: "Build Muscle" } : { birth: "1998-09-03", heightCm: 167.6, level: "Beginner", goal: "Get Stronger" } });
+    add("setting:backupLater", "setting", null, { value: addDays(localDate(), 14) });
     for (let i = 1; i <= 36; i++) {
       const day = addDays(localDate(), -i);
       if (i % 3 === 0) add(`weigh-${i}`, "weigh", day, { weight: Math.round(((alex ? 184 : 146) + i * 0.12 + (i % 2 ? 0.4 : -0.3)) * 10) / 10, unit: "lb", at: `${day}T13:00:00.000Z` });

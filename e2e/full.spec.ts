@@ -120,7 +120,7 @@ test("a workout in progress comes back after the phone's data is wiped", async (
   const card = page.getByRole("region").first();
   await card.getByLabel("Set 1 weight").fill("40");
   await card.getByRole("button", { name: "Set 1 done" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-7")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-7")!)), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-8")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-8")!)), { timeout: 10000 }).toBe(true);
   await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
   await page.reload();
   await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
@@ -442,6 +442,10 @@ test("ends a program only after asking, and keeps the logs", async ({ page }) =>
 
 test("asks for a backup file once a month", async ({ page }) => {
   const reminder = page.getByRole("region", { name: "Backup reminder" });
+  await expect(page.getByRole("region", { name: "Shared streak" })).toBeVisible();
+  await expect(reminder).toHaveCount(0);
+  await page.clock.setSystemTime(Date.now() + 15 * 86_400_000);
+  await page.reload();
   await expect(reminder).toBeVisible();
   await fits(page);
   const file = page.waitForEvent("download");
@@ -512,10 +516,10 @@ test("keeps age, height, level and weigh-in days in the profile", async ({ page 
 test("asks for the basics once, after the first sign-in", async ({ page }) => {
   const forget = async (how: "gone" | "deleted") => {
     await page.evaluate(async (how) => {
-      const store = JSON.parse(localStorage.getItem("demo-cloud-7")!);
+      const store = JSON.parse(localStorage.getItem("demo-cloud-8")!);
       store.records = store.records.filter((r: { id: string }) => (how === "deleted" || r.id !== "setting:profile") && !r.id.startsWith("weigh"));
       for (const r of store.records) if (r.id === "setting:profile") r.deleted = true;
-      localStorage.setItem("demo-cloud-7", JSON.stringify(store));
+      localStorage.setItem("demo-cloud-8", JSON.stringify(store));
       for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!);
     }, how);
     await page.reload();
