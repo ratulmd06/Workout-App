@@ -52,8 +52,12 @@ test("builds a workout with a superset, schedules it and starts it", async ({ pa
   await expect(page.getByRole("heading", { name: "Hotel Gym" })).toBeVisible();
 
   await page.getByRole("button", { name: "Options for Push-Up" }).click();
-  await page.getByLabel("Note").fill("Feet on the bench");
-  await page.getByRole("button", { name: "Swap for another exercise" }).click();
+  await page.getByRole("button", { name: /^Notes/ }).click();
+  await page.getByLabel("Note", { exact: true }).fill("Feet on the bench");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Note: Feet on the bench")).toBeVisible();
+  await page.getByRole("button", { name: "Options for Push-Up" }).click();
+  await page.getByRole("button", { name: /^Swap Exercise/ }).click();
   await page.getByLabel("Search exercises").fill("dip");
   await page.getByRole("dialog").getByRole("button", { name: /^Dip/ }).click();
   await expect(page.getByRole("region", { name: "Dip", exact: true })).toBeVisible();
@@ -85,15 +89,21 @@ test("adds an exercise and deletes a workout from the logs", async ({ page }) =>
 
 test("changes name, goal and units, and shows medals", async ({ page }) => {
   await tab(page, "More");
+  await page.getByRole("button", { name: /Manage Profile/ }).click();
   await page.getByLabel("Name your partner sees").fill("Ali");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Name saved")).toBeVisible();
   await page.getByRole("group", { name: "Workouts a week" }).getByRole("button", { name: "3" }).click();
   await expect(page.getByText(/Goal saved/)).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "‹ More" }).click();
+  await expect(page.getByRole("button", { name: /^Ali/ })).toBeVisible();
+  await expect(page.getByText("Everything is saved in this browser")).toBeVisible();
   await page.getByRole("button", { name: "Kilograms" }).click();
   const file = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download a backup" }).click();
   expect((await file).suggestedFilename()).toMatch(/^workout-backup-.*\.json$/);
+  await expect(page.getByText(/^Last file/)).toBeVisible();
   await fits(page);
   await page.getByRole("button", { name: /Achievements/ }).click();
   await expect(page.getByText(/Earned, 25 XP/)).toBeVisible();
@@ -367,4 +377,71 @@ test("shows a picture for every exercise, and a badge for the level", async ({ p
   await page.getByRole("button", { name: /Exercise Library/ }).click();
   await expect(page.locator(".pictured li")).toHaveCount(112);
   await expect(page.locator(".pictured li img")).toHaveCount(112);
+});
+
+test("changes a workout for today before starting it, and the program stays as it is", async ({ page }) => {
+  await page.getByRole("button", { name: "View workout" }).click();
+  const names = page.locator(".lifts h3");
+  const written = await names.allTextContents();
+  await page.getByRole("button", { name: `How to do ${written[0]}` }).click();
+  await expect(page.getByRole("dialog").getByText("Watch out for")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Pause the/ })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Options for", exact: false }).first().click();
+  await fits(page);
+  await page.getByRole("button", { name: /^Rearrange Series/ }).click();
+  await page.getByRole("button", { name: "Move series A" }).press("ArrowDown");
+  await expect(page.locator(".parts li").first()).toContainText(written[1]);
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await expect(names.nth(1)).toHaveText(written[0]);
+  await page.getByRole("button", { name: `Options for ${written[0]}` }).click();
+  await page.getByRole("button", { name: /^Notes/ }).click();
+  await page.getByLabel("Note", { exact: true }).fill("Seat on 4");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: `Options for ${written[1]}` }).click();
+  await page.getByRole("button", { name: /^Swap Exercise/ }).click();
+  await page.getByLabel("Search exercises").fill("dip");
+  await page.getByRole("dialog").getByRole("button", { name: /^Dip/ }).click();
+  await expect(names.first()).toHaveText("Dip");
+  await expect(page.getByText("Changed for today only")).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Start Workout" }).click();
+  const cards = page.locator(".exercise h2");
+  await expect(cards.first()).toHaveText("A Dip");
+  await expect(cards.nth(1)).toHaveText(`B ${written[0]}`);
+  await expect(page.getByText("Note: Seat on 4")).toBeVisible();
+
+  await page.getByRole("button", { name: `Options for ${written[0]}` }).click();
+  await page.getByRole("button", { name: /^Rearrange Series/ }).click();
+  await page.getByRole("button", { name: "Move series B" }).press("ArrowUp");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await expect(cards.first()).toHaveText(`A ${written[0]}`);
+  await page.getByRole("button", { name: "Discard workout" }).click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await page.getByRole("button", { name: "View workout" }).click();
+  await page.getByRole("button", { name: "Undo changes" }).click();
+  await expect(names).toHaveText(written);
+});
+
+test("ends a program only after asking, and keeps the logs", async ({ page }) => {
+  await menu(page, "End program");
+  const ask = page.getByRole("dialog", { name: "End Sample Split?" });
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
+  await menu(page, "End program");
+  await ask.getByRole("button", { name: "End program" }).click();
+  await expect(page.getByRole("heading", { name: "Pick a program" })).toBeVisible();
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
+  await expect(page.locator("details")).toHaveCount(20);
+});
+
+test("asks for a backup file once a month", async ({ page }) => {
+  const reminder = page.getByRole("region", { name: "Backup reminder" });
+  await expect(reminder).toBeVisible();
+  await fits(page);
+  const file = page.waitForEvent("download");
+  await reminder.getByRole("button", { name: "Download" }).click();
+  await file;
+  await expect(reminder).toHaveCount(0);
 });

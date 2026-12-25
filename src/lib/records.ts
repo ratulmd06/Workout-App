@@ -30,7 +30,7 @@ export const remove = (db: LocalDb, id: string) =>
   db.records.where("id").equals(id).modify((r) => { r.deleted = true; r.updated_at = editTime(r.updated_at); r.dirty = 1; });
 
 export const all = async <K extends Kind>(db: LocalDb, kind: K) =>
-  (await db.records.where("kind").equals(kind).filter((r) => !r.deleted).toArray()) as Rec<K>[];
+  (await db.records.where("kind").equals(kind).toArray()).filter((r) => !r.deleted) as Rec<K>[];
 export const onDay = async <K extends Kind>(db: LocalDb, kind: K, day: string) =>
   (await db.records.where("[kind+day]").equals([kind, day]).filter((r) => !r.deleted).toArray()) as Rec<K>[];
 export const between = async <K extends Kind>(db: LocalDb, kind: K, from: string, to: string) =>

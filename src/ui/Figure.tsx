@@ -8,7 +8,8 @@ const load = () => (loading ??= import("../lib/stage").catch((e) => { loading = 
 /** Our own 3D animation of how the exercise moves, with the main muscle in color. Tap it to pause. */
 export function Figure({ move, name, muscle }: { move?: string; name: string; muscle: string }) {
   const holder = useRef<HTMLButtonElement>(null);
-  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // It plays by itself, also with Reduce Motion on: someone opened it to see the movement, and a tap stops it.
+  const [playing, setPlaying] = useState(true);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const running = useRef(playing);

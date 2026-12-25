@@ -19,7 +19,7 @@ export const SET_HELP: Record<SetType, string> = {
 };
 
 export interface PlannedSet { type: SetType; reps: [number, number]; rest: number; /** Held for time: `reps` counts seconds. */ timed?: boolean }
-export interface PlannedExercise { series: string; exerciseId: string; tempo?: string; sets: PlannedSet[] }
+export interface PlannedExercise { series: string; exerciseId: string; tempo?: string; sets: PlannedSet[]; /** Written before starting, for one day. */ note?: string }
 export interface Day { id: string; title: string; exercises: PlannedExercise[] }
 export interface Phase {
   name: string;

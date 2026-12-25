@@ -100,6 +100,7 @@ export class DemoCloud implements Cloud {
     return person.id;
   }
   async signOut() { localStorage.removeItem(SESSION); }
+  async email() { return DEMO_PEOPLE.find((p) => p.id === this.id())?.email ?? null; }
   async needsSignIn() { return false; }
   async changePassword() { throw new Error("The demo has no passwords"); }
   async userId() { return localStorage.getItem(SESSION); }

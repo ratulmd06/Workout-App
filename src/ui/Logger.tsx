@@ -4,13 +4,14 @@ import { exerciseInfo as exercise } from "../data/exercises";
 import type { LocalDb, SetRow, WorkoutRow } from "../lib/db";
 import { toUnit, type Unit } from "../lib/metrics";
 import { setting } from "../lib/records";
+import { groupSeries } from "../lib/series";
 import { isTimed, SET_HELP } from "../data/programs";
-import { addExercise, addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, startHold, tickSet, untickSet } from "../lib/session";
-import { Sheet, Steps, Targets } from "./bits";
+import { addExercise, addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, rearrange, removeSet, swapExercise, type Rest, restLeft, setName, startHold, tickSet, untickSet } from "../lib/session";
+import { HowTo, Steps, Targets } from "./bits";
 import { PickExercise } from "./Builder";
+import { ExerciseMenu, Notes, Rearrange } from "./ExerciseMenu";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { Figure } from "./Figure";
-import { Picture } from "./Picture";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -69,6 +70,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
   }, [resting, rest, sound]);
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState<"finish" | "discard" | null>(null);
+  const [moving, setMoving] = useState(false);
   const [adding, setAdding] = useState(false);
   if (!sets) return null;
 
@@ -93,7 +95,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
         <button onClick={() => setAsking("finish")}>Finish</button>
       </header>
       <main>
-        {groups.map((g) => <ExerciseCard key={g[0].id} db={db} sets={g} onRecord={(r) =>
+        {groups.map((g) => <ExerciseCard key={g[0].id} db={db} sets={g} onRearrange={groupSeries(sets).length > 1 ? () => setMoving(true) : undefined} onRecord={(r) =>
           setMessage(r.length ? `New record: ${exercise(g[0].exercise_id).name}, ${r.join(" and ")}` : "")} />)}
         <button onClick={() => setAdding(true)}>Add an exercise</button>
         <p className="muted">Changes here count for today only. The workout itself stays as it is.</p>
@@ -109,6 +111,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
           </div>
         )}
       </footer>
+      {moving && <Rearrange items={groups.map((g) => ({ series: g[0].series, exerciseId: g[0].exercise_id }))} onMove={(from, to) => void rearrange(db, workout.id, from, to)} onClose={() => setMoving(false)} />}
       {adding && <PickExercise onClose={() => setAdding(false)} onPick={async (id) => { await addExercise(db, workout, id, await setting<Unit>(db, "unit", "lb")); setAdding(false); }} />}
       {asking && (
         <div className="sheet" role="dialog" aria-modal="true" aria-label={asking === "finish" ? "Finish workout" : "Discard workout"}>
@@ -128,7 +131,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
   );
 }
 
-function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onRecord: (r: string[]) => void }) {
+function ExerciseCard({ db, sets, onRearrange, onRecord }: { db: LocalDb; sets: SetRow[]; /** Missing when there is only one series. */ onRearrange?: () => void; onRecord: (r: string[]) => void }) {
   const info = exercise(sets[0].exercise_id);
   const last = useLiveQuery(async () => {
     const ids = new Set(sets.map((s) => s.id));
@@ -136,13 +139,13 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
   }, [db, info.id, sets.length]);
   const unit = sets[0].unit;
   const suggested = last ? Math.round(toUnit(last.weight, last.unit, unit) * 2) / 2 : null;
-  const [sheet, setSheet] = useState<"more" | "swap" | "info" | null>(null);
+  const [sheet, setSheet] = useState<"more" | "swap" | "info" | "notes" | null>(null);
   const [howOpen, setHowOpen] = useState(false);
   const noted = sets.find((s) => s.note) ?? sets.find((s) => s.done_at) ?? sets[0];
   const open = sets.filter((s) => !s.done_at);
   return (
     <section className="exercise" aria-label={info.name}>
-      <div className="split"><Picture exercise={info.id} /><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
+      <div className="split"><HowTo id={info.id} onOpen={() => setSheet("info")} /><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
       <Targets reps={sets.map((s) => s.target)} tempo={sets[0].tempo} />
       {(info.how || info.move) && (
         <details name="how" onToggle={(e) => setHowOpen(e.currentTarget.open)}>
@@ -154,17 +157,17 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
       <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} unloaded={info.equipment === "Bodyweight" || info.equipment === "Band"} onRecord={onRecord} />)}</ul>
       {noted.note && <p className="muted">Note: {noted.note}</p>}
       {sheet === "more" && (
-        <Sheet title={info.name} onClose={() => setSheet(null)}>
-          <label>Note<textarea rows={3} maxLength={500} defaultValue={noted.note ?? ""} placeholder="Seat height, grip, how it felt" onChange={(e) => void noteOn(db, noted.id, e.target.value)} /></label>
-          <button onClick={() => addSet(db, sets[sets.length - 1])}>Add a set</button>
-          <button disabled={sets.length < 2 || !open.length} onClick={() => removeSet(db, open[open.length - 1].id)}>Remove the last open set</button>
-          <button disabled={!open.length} onClick={() => setSheet("swap")}>Swap for another exercise</button>
+        <ExerciseMenu title={info.name} off={[...(open.length ? [] : ["swap" as const]), ...(onRearrange ? [] : ["rearrange" as const])]} onClose={() => setSheet(null)}
+          onPick={(pick) => { if (pick === "rearrange") { setSheet(null); onRearrange?.(); } else setSheet(pick); }}>
+          <h2>Sets today</h2>
+          <div className="pair"><button onClick={() => addSet(db, sets[sets.length - 1])}>Add a set</button>
+            <button disabled={sets.length < 2 || !open.length} onClick={() => removeSet(db, open[open.length - 1].id)}>Remove a set</button></div>
           <button disabled={!open.length} onClick={async () => { setSheet(null); for (const s of open) await removeSet(db, s.id); }}>{open.length < sets.length ? "Leave out the open sets today" : "Leave out today"}</button>
-          <button onClick={() => setSheet("info")}>History and records</button>
           <h2>Set types here</h2>
           {[...new Set(sets.map((s) => s.set_type))].map((t) => <p key={t}><b>{setName({ ...sets[0], set_type: t })}.</b> {SET_HELP[t]}</p>)}
-        </Sheet>
+        </ExerciseMenu>
       )}
+      {sheet === "notes" && <Notes title={info.name} note={noted.note ?? ""} onNote={(text) => void noteOn(db, noted.id, text)} onClose={() => setSheet(null)} />}
       {sheet === "swap" && <PickExercise onClose={() => setSheet(null)} onPick={async (id) => { await swapExercise(db, sets.map((s) => s.id), id); setSheet(null); }} />}
       {sheet === "info" && <ExerciseSheet db={db} id={info.id} onClose={() => setSheet(null)} />}
     </section>

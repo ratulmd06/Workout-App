@@ -6,10 +6,12 @@ import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
 import { clearDraft, findDraft, resumeDraft } from "../lib/draft";
 import { ownPrograms } from "../lib/ownPrograms";
-import { dayFacts, finishedInPlan, nextUp, plannedDay, type ProgramDay, programDays } from "../lib/plan";
+import { dayFacts, endPlan, finishedInPlan, nextUp, plannedDay, type ProgramDay, programDays } from "../lib/plan";
 import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
-import { Chips, Icon, Sheet, Stats } from "./bits";
+import { forToday } from "../lib/today";
+import { BackupReminder } from "./BackupReminder";
+import { Ask, Chips, Icon, Sheet, Stats } from "./bits";
 import { cover, Level, Picture } from "./Picture";
 import { Restart } from "./Restart";
 import { Streak } from "./Streak";
@@ -18,19 +20,19 @@ import type { GoTo } from "./Train";
 export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, at?: ProgramDay) => void; onGo: GoTo }) {
   const [menu, setMenu] = useState(false);
   const [restart, setRestart] = useState<"phase" | "program" | null>(null);
+  const [ending, setEnding] = useState(false);
   const [week, setWeek] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const today = localDate();
   const data = useLiveQuery(async () => {
     const plan = await setting<Plan | null>(db, "plan", null);
-    const done = await db.workouts.filter((w) => w.finished_at !== null && !w.deleted).toArray();
     const todays = await onDay(db, "planned", today);
     return {
       plan, todays,
       hasPrograms: (await ownPrograms(db)).length > 0,
       draft: await findDraft(db),
       unit: await setting<Unit>(db, "unit", "lb"),
-      trainedToday: done.some((w) => w.local_date === today),
+      trainedToday: await db.workouts.where("local_date").equals(today).filter((w) => w.finished_at !== null && !w.deleted).count() > 0,
       planned: plan ? await finishedInPlan(db, plan) : 0,
     };
   }, [db, today]);
@@ -56,6 +58,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
         <button className="round" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="menu" /></button>
       </div>
       <Streak db={db} />
+      <BackupReminder db={db} />
       {draft && (
         <section>
           <h1>Unfinished: {draft.workout.title}</h1>
@@ -85,7 +88,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
           </ol>
           {next.done && picked === null && week === null ? (
             <section className="today"><h1>Program complete</h1><p className="muted">Every day of {prog.name} is done.</p><button className="primary" onClick={() => onGo("programs")}>Pick the next program</button></section>
-          ) : chosen && <Today at={chosen} level={prog.level} isNext={!next.done && days.indexOf(chosen) === nextIndex} onView={() => onOpen(prog.id, chosen)} onStart={() => startWorkout(db, next.day, prog.id, unit)} />}
+          ) : chosen && <Today db={db} at={chosen} level={prog.level} isNext={!next.done && days.indexOf(chosen) === nextIndex} onView={() => onOpen(prog.id, chosen)} onStart={() => startWorkout(db, next.day, prog.id, unit)} />}
         </>
       ) : (
         <section>
@@ -106,19 +109,23 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
                 <li><button onClick={close(() => onOpen(prog.id))}><b>Workout schedule</b><span>Every day of {prog.name}</span></button></li>
                 <li><button onClick={close(() => setRestart("phase"))}><b>Restart phase</b><span>Back to day 1 of {next.phase.name}</span></button></li>
                 <li><button onClick={close(() => setRestart("program"))}><b>Restart program</b><span>Back to day 1 of {prog.name}</span></button></li>
+                <li><button className="danger" onClick={close(() => setEnding(true))}><b>End program</b><span>Your workouts and logs stay</span></button></li>
               </>
             )}
           </ul>
         </Sheet>
       )}
+      {ending && prog && <Ask title={`End ${prog.name}?`} text="You leave this program. Every workout you did and all your logs stay. If you start it again, it begins at day 1." yes="End program" danger onClose={() => setEnding(false)}
+        onYes={async () => { await endPlan(db); setEnding(false); setWeek(null); setPicked(null); }} />}
       {restart && prog && next && <Restart db={db} prog={prog} phase={next.phase} what={restart} onClose={() => { setRestart(null); setWeek(null); setPicked(null); }} />}
     </>
   );
 }
 
-function Today({ at, level, isNext, onView, onStart }: { at: ProgramDay; level?: string; isNext: boolean; onView: () => void; onStart: () => void }) {
+function Today({ db, at, level, isNext, onView, onStart }: { db: LocalDb; at: ProgramDay; level?: string; isNext: boolean; onView: () => void; onStart: () => void }) {
+  const today = useLiveQuery(async () => at.day && forToday(db, at.day), [db, at.day]);
   if (!at.day) return <section className="today"><div className="art"><Icon name="moon" /></div><h1>Rest Day</h1><p className="muted">Day {at.number}. Nothing to log.</p></section>;
-  const facts = dayFacts(at.day);
+  const facts = dayFacts(today?.day.id === at.day.id ? today.day : at.day);
   return (
     <section className="today" aria-label="Workout of the day">
       <Picture whole className="wide" exercise={cover(at.day)} level={level}><Level name={level} /></Picture>

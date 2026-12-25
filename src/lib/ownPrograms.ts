@@ -12,9 +12,8 @@ export const phasesOf = (p: OwnProgram): OwnPhase[] => [{ rounds: p.rounds, days
 export const REST = "rest";
 const PREFIX = "program:";
 
-const isOwn = (r: Rec<"setting">) => r.id.startsWith(PREFIX);
 export const ownPrograms = async (db: LocalDb) =>
-  (await all(db, "setting")).filter(isOwn).map((r) => ({ id: r.id, ...(r.data.value as OwnProgram) }));
+  ((await db.records.where("id").startsWith(PREFIX).toArray()) as Rec<"setting">[]).filter((r) => !r.deleted).map((r) => ({ id: r.id, ...(r.data.value as OwnProgram) }));
 
 /**
  * The workouts someone built themselves, by title. Those of a program and the

@@ -1,6 +1,6 @@
 import { isLift } from "../data/programs";
 import type { SetRow, WorkoutRow } from "./db";
-import { addDays, weekStart } from "./dates";
+import { addDays, byTime, weekStart } from "./dates";
 import { best, type Lift, toUnit, type Unit, volume } from "./metrics";
 
 export interface Facts {
@@ -29,7 +29,7 @@ export function facts(workouts: WorkoutRow[], sets: SetRow[], weighDays: string[
   const hour = (w: WorkoutRow) => new Date(w.started_at).getHours();
   const seen = new Map<string, number>();
   let records = 0;
-  for (const s of sets.filter(isLift).sort((a, b) => a.done_at!.localeCompare(b.done_at!))) {
+  for (const s of sets.filter(isLift).sort((a, b) => byTime(a.done_at!, b.done_at!))) {
     const max = best([toLift(s)], "lb").heaviest;
     const old = seen.get(s.exercise_id);
     if (old !== undefined && max > old + 0.01) records += 1;
@@ -95,12 +95,12 @@ export function topLifts(workouts: WorkoutRow[], sets: SetRow[], unit: Unit): To
   const dayOf = new Map(workouts.map((w) => [w.id, w.local_date]));
   const byLift = groupBy(sets.filter(isLift), (s) => s.exercise_id);
   return [...byLift].flatMap(([exerciseId, rows]) => {
-    const days = [...groupBy(rows, (s) => dayOf.get(s.workout_id)!)].sort(([a], [b]) => a.localeCompare(b));
+    const days = [...groupBy(rows, (s) => dayOf.get(s.workout_id)!)].sort(([a], [b]) => byTime(a, b));
     let top: Top | null = null;
     for (const [day, lifts] of days) {
       const { estMax } = best(lifts.map(toLift), unit);
       if (estMax > (top?.estMax ?? 0) + 0.01) top = { exerciseId, day, estMax, gain: top && estMax - top.estMax };
     }
     return top ? [top] : [];
-  }).sort((a, b) => b.day.localeCompare(a.day) || b.estMax - a.estMax);
+  }).sort((a, b) => byTime(b.day, a.day) || b.estMax - a.estMax);
 }

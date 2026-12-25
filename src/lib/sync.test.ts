@@ -6,13 +6,15 @@ import { LocalDb } from "./db";
 import { active, discardWorkout, editSet, finishWorkout, history, markOff, moveRest, type Plan, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
 import { all, between, onDay, type Rec, remove, save, setSetting, setting } from "./records";
 import { finishedInPlan, noteFinishedProgram } from "./plan";
-import { addSet, deleteWorkout, removeSet, swapExercise } from "./session";
+import { addSet, deleteWorkout, rearrange, removeSet, swapExercise } from "./session";
 import { makeBackup, restoreBackup } from "./backup";
 import { findDraft, resumeDraft, saveDraft } from "./draft";
 import { goodRecord } from "./check";
 import { detailsId, saveOldDetails } from "./details";
 import { exerciseInUse, looseRoutines, ownPrograms, reorder, REST, saveProgram, toProgram } from "./ownPrograms";
-import { nextUp, startPlan } from "./plan";
+import { endPlan, nextUp, startPlan } from "./plan";
+import { moveSeries } from "./series";
+import { changeToday, forToday } from "./today";
 import { sync, unsent } from "./sync";
 
 class FakeCloud implements Cloud {
@@ -27,6 +29,7 @@ class FakeCloud implements Cloud {
   async signIn() { return "a"; }
   async signOut() {}
   async changePassword() {}
+  async email() { return null; }
   async needsSignIn() { return false; }
   async userId() { return "a"; }
   async pushWorkouts(rows: CloudWorkout[]) {
@@ -390,4 +393,37 @@ it("a later edit wins even if the other phone's clock runs ahead", async () => {
   expect((await db.records.get("setting:unit"))!.updated_at > ahead).toBe(true);
   await remove(db, "setting:unit");
   expect(await setting(db, "unit", "gone")).toBe("gone");
+});
+
+describe("changes for today", () => {
+  it("moves a series and renames the rest, with supersets kept together", () => {
+    const items = ["A", "B1", "B2", "C"].map((series, i) => ({ series, n: i }));
+    expect(moveSeries(items, 1, 0).map((x) => `${x.series}:${x.n}`)).toEqual(["A1:1", "A2:2", "B:0", "C:3"]);
+  });
+  it("starts the changed workout today and the written one tomorrow", async () => {
+    await changeToday(db, day.id, moveSeries(day.exercises, 2, 0).map((e, i) => (i ? e : { ...e, note: "Rope" })));
+    expect(goodRecord(await db.records.get("setting:todayChanges"))).toBe(true);
+    const id = await startWorkout(db, day, null, "lb");
+    const sets = await db.sets.where("workout_id").equals(id).sortBy("position");
+    expect([sets[0].exercise_id, sets[0].series, sets[0].note, sets[1].note]).toEqual(["pushdown", "A", "Rope", undefined]);
+    await setSetting(db, "todayChanges", { date: "2020-01-01", days: { [day.id]: [] } });
+    expect(await forToday(db, day)).toEqual({ day, changed: false });
+  });
+  it("rearranges an open workout and keeps what was logged", async () => {
+    const id = await startWorkout(db, day, null, "lb");
+    const first = (await db.sets.where("workout_id").equals(id).sortBy("position"))[0];
+    await tickSet(db, first.id, 8, 100);
+    await rearrange(db, id, 0, 2);
+    const sets = await db.sets.where("workout_id").equals(id).sortBy("position");
+    expect(sets.map((s) => s.position)).toEqual(sets.map((_, i) => i));
+    expect([...new Set(sets.map((s) => `${s.series} ${s.exercise_id}`))]).toEqual(["A cable_fly", "B pushdown", "C incline_db"]);
+    expect(await db.sets.get(first.id)).toMatchObject({ weight: 100, reps: 8, position: 8 });
+  });
+  it("ends a program and keeps its workouts", async () => {
+    await setSetting(db, "plan", { programId: "p", level: "", startedOn: new Date(0).toISOString() } satisfies Plan);
+    await markOff(db, day, "p");
+    await endPlan(db);
+    expect(await setting(db, "plan", "none")).toBeNull();
+    expect(await db.workouts.filter((w) => !w.deleted && w.finished_at !== null).count()).toBe(1);
+  });
 });

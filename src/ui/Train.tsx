@@ -64,6 +64,7 @@ export type GoTo = (view: "programs" | "ondemand" | "logs" | "calendar") => void
 function Mine({ db }: { db: LocalDb }) {
   const rows = useLiveQuery(() => looseRoutines(db), [db]);
   const [editing, setEditing] = useState<Rec<"routine"> | "new" | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   if (!rows) return null;
   if (editing) return <Builder db={db} routine={editing === "new" ? null : editing} onClose={() => setEditing(null)} />;
   const start = async (r: Rec<"routine">) => { await startWorkout(db, routineDay(r.id, r.data), null, await setting<Unit>(db, "unit", "lb")); };
@@ -74,11 +75,12 @@ function Mine({ db }: { db: LocalDb }) {
       {rows.map((r) => (
         <details key={r.id}>
           <summary>{r.data.title}<span className="muted">{r.data.exercises.length} {r.data.exercises.length === 1 ? "exercise" : "exercises"}</span></summary>
-          <ExerciseList exercises={r.data.exercises} />
+          <ExerciseList exercises={r.data.exercises} onInfo={setInfo} />
           <button className="primary" onClick={() => start(r)}>Start workout</button>
           <div className="split"><button onClick={() => setEditing(r)}>Edit</button><button className="danger" onClick={() => remove(db, r.id)}>Delete</button></div>
         </details>
       ))}
+      {info && <ExerciseSheet db={db} id={info} onClose={() => setInfo(null)} />}
     </section>
   );
 }

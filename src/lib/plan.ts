@@ -1,5 +1,6 @@
 import { exerciseInfo } from "../data/exercises";
 import { type Day, type Phase, program, type Program } from "../data/programs";
+import { addDays } from "./dates";
 import type { LocalDb } from "./db";
 import { all, type Planned, type Routine, setSetting, setting } from "./records";
 import type { Plan } from "./session";
@@ -31,6 +32,9 @@ export async function startPlan(db: LocalDb, p: Program, phase = p.phases[0]) {
   const skip = programDays(p).filter((d) => d.day && p.phases.indexOf(d.phase) < p.phases.indexOf(phase)).length;
   await setSetting(db, "plan", { programId: p.id, level: "Intermediate", startedOn: new Date().toISOString(), skip } satisfies Plan);
 }
+
+/** Leaves the program. Nothing that was logged is touched. */
+export const endPlan = (db: LocalDb) => setSetting(db, "plan", null);
 
 const LIFT_SECONDS = 40;
 /** Sets, a rough length in minutes, and the muscles a workout trains, most used first. */
@@ -64,7 +68,7 @@ export async function plannedDay(db: LocalDb, p: Planned): Promise<{ day: Day; p
 }
 
 export async function finishedInPlan(db: LocalDb, plan: Plan): Promise<number> {
-  return (plan.skip ?? 0) + await db.workouts.filter((w) => w.program_id === plan.programId && w.finished_at !== null && !w.deleted && w.started_at >= plan.startedOn).count();
+  return (plan.skip ?? 0) + await db.workouts.where("local_date").aboveOrEqual(addDays(plan.startedOn.slice(0, 10), -1)).filter((w) => w.program_id === plan.programId && w.finished_at !== null && !w.deleted && w.started_at >= plan.startedOn).count();
 }
 
 /** Remembers a finished program once, for the totals and medals. */

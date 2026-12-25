@@ -46,8 +46,10 @@ const isRejection = (e: unknown) => typeof (e as { code?: unknown } | null)?.cod
 async function push(db: LocalDb, cloud: Cloud): Promise<unknown> {
   const workouts = await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).toArray();
   const a = await send(db, "workouts", workouts, (rows) => cloud.pushWorkouts(rows.map(toCloudWorkout)));
-  const finished = new Set(await db.workouts.filter((w) => w.finished_at !== null).primaryKeys());
-  const sets = await db.sets.where("dirty").equals(1).filter((s) => finished.has(s.workout_id) && s.done_at !== null).toArray();
+  const logged = await db.sets.where("dirty").equals(1).filter((s) => s.done_at !== null).toArray();
+  const theirs = await db.workouts.bulkGet([...new Set(logged.map((s) => s.workout_id))]);
+  const finished = new Set(theirs.filter((w) => w && w.finished_at !== null).map((w) => w!.id));
+  const sets = logged.filter((s) => finished.has(s.workout_id));
   const b = await send(db, "sets", sets, (rows) => cloud.pushSets(rows.map(toCloudSet)));
   const records = await db.records.where("dirty").equals(1).toArray();
   const c = await send(db, "records", records, (rows) => cloud.pushRecords(rows.map(({ dirty: _dirty, ...r }): CloudRecord => r)));
@@ -58,7 +60,7 @@ type Synced = "workouts" | "sets" | "records";
 
 /** Finished work the cloud doesn't have yet. The open workout is saved as a draft record. */
 export async function unsent(db: LocalDb): Promise<number> {
-  const open = new Set(await db.workouts.filter((w) => w.finished_at === null).primaryKeys());
+  const open = new Set(await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at === null).primaryKeys());
   return await db.workouts.where("dirty").equals(1).filter((w) => w.finished_at !== null).count()
     + await db.sets.where("dirty").equals(1).filter((s) => s.done_at !== null && !open.has(s.workout_id)).count()
     + await db.records.where("dirty").equals(1).count();
@@ -114,6 +116,7 @@ export function sync(db: LocalDb, cloud: Cloud): Promise<void> {
     await db.put("me", me);
     await db.put("shared", { weeks, partner } satisfies SharedInfo);
     if (rejected) throw rejected;
+    await db.put("lastSync", new Date().toISOString());
   })().finally(() => { running = null; });
   return running;
 }

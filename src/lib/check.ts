@@ -23,7 +23,7 @@ export const goodSet = (r: unknown) => base(r) && text(r.workout_id, r.exercise_
 
 const nutrients = (d: Any) => text(d.name, d.serving) && numbers(d.kcal, d.protein, d.carbs, d.fat);
 const food = (d: unknown) => obj(d) && nutrients(d) && numbers(d.qty, d.hour);
-const planned = (e: unknown) => obj(e) && text(e.series, e.exerciseId) && Array.isArray(e.sets) && e.sets.length > 0
+const planned = (e: unknown) => obj(e) && text(e.series, e.exerciseId) && (e.note === undefined || text(e.note)) && Array.isArray(e.sets) && e.sets.length > 0
   && list(e.sets, (s) => obj(s) && setType(s.type) && numbers(s.rest) && Array.isArray(s.reps) && s.reps.length === 2 && numbers(...s.reps));
 
 function goodSetting(id: string, v: unknown): boolean {
@@ -37,6 +37,7 @@ function goodSetting(id: string, v: unknown): boolean {
     case "setting:macros": return v === null || (obj(v) && numbers(v.kcal, v.protein, v.carbs, v.fat));
     case "setting:finishedPrograms": case "setting:favorites": return list(v, (x) => text(x));
     case "setting:dashboard": return obj(v) && list(v.order, (x) => text(x)) && list(v.off, (x) => text(x));
+    case "setting:todayChanges": return v === null || (obj(v) && date(v.date) && obj(v.days) && Object.values(v.days).every((d) => list(d, planned)));
     case "setting:unit": return unit(v);
     default: return true;
   }

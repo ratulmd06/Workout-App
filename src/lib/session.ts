@@ -1,19 +1,24 @@
 import { type Day, isLift, SET_NAMES, targetText } from "../data/programs";
-import { editTime, localDate } from "./dates";
+import { byTime, editTime, localDate } from "./dates";
 import { detailsId, saveDetails } from "./details";
 import { clearDraft } from "./draft";
 import type { LocalDb, SetRow, WorkoutRow } from "./db";
 import { type Lift, newRecords, type Unit } from "./metrics";
+import { moveSeries } from "./series";
+import { forToday } from "./today";
 
 /** The rest period, stored as clock times so nothing has to keep running. */
 export interface Rest { startedAt: number; endsAt: number }
 export const restLeft = (r: Rest | null, now: number) => (r ? Math.max(0, Math.ceil((r.endsAt - now) / 1000)) : 0);
 
 const stamp = () => new Date().toISOString();
+/** The open workout. It never goes to the cloud as it is, so it is always among the few changed rows. */
 export const active = (db: LocalDb) =>
-  db.workouts.filter((w) => w.finished_at === null && !w.deleted).first();
+  db.workouts.where("dirty").equals(1).filter((w) => w.finished_at === null && !w.deleted).first();
 
-export async function startWorkout(db: LocalDb, day: Day, programId: string | null, unit: Unit): Promise<string> {
+/** Starts a workout, with the changes made to it earlier today. */
+export async function startWorkout(db: LocalDb, planned: Day, programId: string | null, unit: Unit): Promise<string> {
+  const { day } = await forToday(db, planned);
   return db.transaction("rw", db.workouts, db.sets, db.kv, async () => {
     const open = await active(db);
     if (open) return open.id;
@@ -23,10 +28,10 @@ export async function startWorkout(db: LocalDb, day: Day, programId: string | nu
       started_at: now, finished_at: null, local_date: localDate(), deleted: false, updated_at: now, dirty: 1,
     };
     let position = 0;
-    const sets: SetRow[] = day.exercises.flatMap((e) => e.sets.map((s) => ({
+    const sets: SetRow[] = day.exercises.flatMap((e) => e.sets.map((s, i) => ({
       id: crypto.randomUUID(), workout_id: workout.id, exercise_id: e.exerciseId, position: position++,
       series: e.series, tempo: e.tempo, set_type: s.type, target: targetText(s),
-      rest: s.rest, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: now, dirty: 1 as const,
+      rest: s.rest, reps: null, weight: null, unit, done_at: null, ...(e.note && i === 0 ? { note: e.note } : {}), deleted: false, updated_at: now, dirty: 1 as const,
     })));
     await db.workouts.add(workout);
     await db.sets.bulkAdd(sets);
@@ -51,13 +56,14 @@ export async function editSet(db: LocalDb, id: string, patch: { reps?: number | 
 
 /** Lifts already logged for an exercise, without warm-ups and holds for time. */
 export async function history(db: LocalDb, exerciseId: string): Promise<(Lift & { id: string; done_at: string })[]> {
-  const rows = await db.sets.where("exercise_id").equals(exerciseId)
-    .filter((s) => s.done_at !== null && !s.deleted && isLift(s) && s.reps !== null && s.weight !== null).toArray();
+  // Read first, then filter: a filter inside the database goes row by row, which is slow after a few years.
+  const rows = (await db.sets.where("exercise_id").equals(exerciseId).toArray())
+    .filter((s) => s.done_at !== null && !s.deleted && isLift(s) && s.reps !== null && s.weight !== null);
   const workouts = await db.workouts.bulkGet([...new Set(rows.map((r) => r.workout_id))]);
   const live = new Set(workouts.filter((w) => w && !w.deleted).map((w) => w!.id));
   return rows.filter((r) => live.has(r.workout_id))
     .map((r) => ({ id: r.id, weight: r.weight!, reps: r.reps!, unit: r.unit, done_at: r.done_at! }))
-    .sort((a, b) => a.done_at.localeCompare(b.done_at));
+    .sort((a, b) => byTime(a.done_at, b.done_at));
 }
 
 export async function tickSet(db: LocalDb, id: string, reps: number, weight: number, now = Date.now()): Promise<string[]> {
@@ -102,6 +108,17 @@ export async function addExercise(db: LocalDb, workout: WorkoutRow, exerciseId: 
       id: crypto.randomUUID(), workout_id: workout.id, exercise_id: exerciseId, position: from + i, series, set_type: "WRK",
       target: "8-12", rest: 90, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: stamp(), dirty: 1,
     })));
+  });
+}
+
+/** Puts a whole series of the open workout in another place. Logged sets move along with their values. */
+export async function rearrange(db: LocalDb, workoutId: string, from: number, to: number) {
+  await db.transaction("rw", db.sets, async () => {
+    const before = await db.sets.where("workout_id").equals(workoutId).sortBy("position");
+    for (const [position, s] of moveSeries(before, from, to).entries()) {
+      const old = before.find((x) => x.id === s.id)!;
+      if (old.position !== position || old.series !== s.series) await db.sets.update(s.id, { position, series: s.series, updated_at: stamp(), dirty: 1 });
+    }
   });
 }
 

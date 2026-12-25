@@ -10,7 +10,7 @@ export function useStreak(db: LocalDb) {
   return useLiveQuery(async () => {
     const shared = await db.get<SharedInfo>("shared", { weeks: [], partner: null });
     const { goal } = await db.get<Me>("me", { name: "", goal: 4 });
-    const thisWeek = await db.workouts.filter((w) => w.finished_at !== null && !w.deleted && w.local_date >= monday).count();
+    const thisWeek = await db.workouts.where("local_date").aboveOrEqual(monday).filter((w) => w.finished_at !== null && !w.deleted).count();
     // This phone knows my own week before the server does.
     const weeks = shared.weeks.map((w) => w.week_start === monday ? { ...w, me_hit: w.me_hit || thisWeek >= goal } : w);
     return { goal, thisWeek, partner: shared.partner ?? "Your partner", streak: sharedStreak(weeks, monday) };

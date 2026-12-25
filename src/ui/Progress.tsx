@@ -2,7 +2,7 @@ import { isLift } from "../data/programs";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { exerciseName } from "../data/exercises";
-import { addDays, localDate } from "../lib/dates";
+import { addDays, byTime, localDate } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import { best, type Unit } from "../lib/metrics";
 import { all, type Rec, remove, save, setting } from "../lib/records";
@@ -17,10 +17,11 @@ type Range = (typeof RANGES)[number][0];
 
 export function useFacts(db: LocalDb) {
   return useLiveQuery(async () => {
-    const workouts = await db.workouts.filter((w) => w.finished_at !== null && !w.deleted).toArray();
+    // Read first, then filter: a filter inside the database goes row by row, which takes seconds after a few years.
+    const workouts = (await db.workouts.toArray()).filter((w) => w.finished_at !== null && !w.deleted);
     const live = new Set(workouts.map((w) => w.id));
-    const sets = await db.sets.filter((s) => s.done_at !== null && !s.deleted && live.has(s.workout_id)).toArray();
-    const weighs = (await all(db, "weigh")).sort((a, b) => a.data.at.localeCompare(b.data.at));
+    const sets = (await db.sets.toArray()).filter((s) => s.done_at !== null && !s.deleted && live.has(s.workout_id));
+    const weighs = (await all(db, "weigh")).sort((a, b) => byTime(a.data.at, b.data.at));
     const me = await db.get<Me>("me", { name: "", goal: 4 });
     const programs = (await setting<string[]>(db, "finishedPrograms", [])).length;
     const routines = (await all(db, "routine")).filter((r) => !r.data.onDemand).length;
@@ -62,7 +63,7 @@ export function Records({ data: { workouts, sets, unit }, start }: { data: Data;
   const chosen = lift ?? tops[0]?.exerciseId;
   const dayOf = new Map(workouts.map((x) => [x.id, x.local_date]));
   const own = sets.filter((s) => s.exercise_id === chosen && isLift(s));
-  const maxes = [...groupBy(own, (s) => dayOf.get(s.workout_id)!)].sort(([a], [b]) => a.localeCompare(b))
+  const maxes = [...groupBy(own, (s) => dayOf.get(s.workout_id)!)].sort(([a], [b]) => byTime(a, b))
     .map(([day, rows]) => ({ day, value: Math.round(best(rows.map(toLift), unit).estMax) })).filter((p) => p.value > 0);
   const record = best(own.map(toLift), unit);
   return (

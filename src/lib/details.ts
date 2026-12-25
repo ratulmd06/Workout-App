@@ -19,8 +19,9 @@ export async function saveDetails(db: LocalDb, workoutId: string) {
 
 /** Workouts finished before this was saved still have their details on this phone. */
 export async function saveOldDetails(db: LocalDb) {
-  for (const w of await db.workouts.filter((x) => x.finished_at !== null && !x.deleted).toArray()) {
-    if (!(await db.records.get(detailsId(w.id)))) await saveDetails(db, w.id);
+  const saved = new Set(await db.records.where("id").startsWith(PREFIX).primaryKeys());
+  for (const w of await db.workouts.toArray()) {
+    if (w.finished_at !== null && !w.deleted && !saved.has(detailsId(w.id))) await saveDetails(db, w.id);
   }
 }
 
