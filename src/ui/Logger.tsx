@@ -6,8 +6,9 @@ import { toUnit } from "../lib/metrics";
 import { setting } from "../lib/records";
 import { SET_HELP } from "../data/programs";
 import { addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, tickSet, untickSet } from "../lib/session";
-import { Sheet } from "./bits";
-import { ExerciseSheet, PickExercise } from "./Train";
+import { Sheet, Targets } from "./bits";
+import { PickExercise } from "./Builder";
+import { ExerciseSheet } from "./Train";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -135,7 +136,8 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
   return (
     <section className="exercise" aria-label={info.name}>
       <div className="split"><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
-      <p className="muted">{info.primary}. {sets[0].tempo && `Tempo ${sets[0].tempo}. `}{last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
+      <Targets reps={sets.map((s) => s.target)} tempo={sets[0].tempo} />
+      <p className="muted">{info.primary}. {last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
       <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} onRecord={onRecord} />)}</ul>
       {noted.note && <p className="muted">Note: {noted.note}</p>}
       {sheet === "more" && (

@@ -1,5 +1,4 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { exerciseName } from "../data/exercises";
 import { program, roundName } from "../data/programs";
 import { localDate, weekStart } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
@@ -12,6 +11,7 @@ import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
 import { sharedStreak } from "../lib/streak";
 import type { SharedInfo } from "../lib/sync";
+import { ExerciseList } from "./bits";
 
 export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
   const today = localDate();
@@ -78,9 +78,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
           {next.done ? <button className="primary" onClick={onBrowse}>Pick the next program</button> : (
             <>
               <button className="primary" onClick={() => startWorkout(db, next.day, prog.id, unit)}>Start Workout</button>
-              <ol className="plain">
-                {next.day.exercises.map((e, i) => <li key={i}><b>{e.series}</b> {exerciseName(e.exerciseId)}<span>{e.sets.length} sets</span></li>)}
-              </ol>
+              <ExerciseList exercises={next.day.exercises} />
             </>
           )}
         </section>

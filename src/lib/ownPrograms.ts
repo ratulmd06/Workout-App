@@ -12,6 +12,16 @@ const isOwn = (r: Rec<"setting">) => r.id.startsWith(PREFIX);
 export const ownPrograms = async (db: LocalDb) =>
   (await all(db, "setting")).filter(isOwn).map((r) => ({ id: r.id, ...(r.data.value as OwnProgram) }));
 
+/** Workouts by title, without the ones that belong to another program that still exists. */
+export async function looseRoutines(db: LocalDb, forProgram?: string) {
+  // Both reads start at once. One after the other, the live list missed new workouts.
+  const [mine, routines] = await Promise.all([ownPrograms(db), all(db, "routine")]);
+  const programs = new Set(mine.map((p) => p.id));
+  return routines
+    .filter(({ data }) => !data.program || data.program === forProgram || !programs.has(data.program))
+    .sort((a, b) => a.data.title.localeCompare(b.data.title));
+}
+
 export const saveProgram = (db: LocalDb, p: OwnProgram, id = `${PREFIX}${crypto.randomUUID()}`) =>
   save(db, "setting", { value: p }, null, id);
 

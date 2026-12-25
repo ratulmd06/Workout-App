@@ -1,4 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
+import { exerciseName } from "../data/exercises";
+import { type PlannedExercise, repsText } from "../data/programs";
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -35,3 +37,18 @@ export function download(name: string, text: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** The target for every set, with the tempo under it. */
+export const Targets = ({ reps, tempo }: { reps: string[]; tempo?: string }) => (
+  <div className="targets">
+    <p>Reps: {reps.map((r, i) => <span key={i}>{r}{" "}</span>)}</p>
+    {tempo && <p className="muted">Tempo: {tempo.replaceAll("-", "/")}</p>}
+  </div>
+);
+export const ExerciseList = ({ exercises }: { exercises: PlannedExercise[] }) => (
+  <ol className="lifts">
+    {exercises.map((e, i) => (
+      <li key={i}><b>{e.series}</b><div><h3>{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((s) => repsText(s.reps))} tempo={e.tempo} /></div></li>
+    ))}
+  </ol>
+);

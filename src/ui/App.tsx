@@ -77,10 +77,9 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   const waiting = useLiveQuery(() => unsent(db), [db], 0);
   const custom = useLiveQuery(async () => {
     // Deleted ones keep their name, so old logs still read well.
-    const rows = await db.records.where("kind").equals("exercise").toArray();
+    const [rows, routines, programs] = await Promise.all([db.records.where("kind").equals("exercise").toArray(), all(db, "routine"), ownPrograms(db)]);
     setCustomExercises(rows.filter((r) => !r.deleted).map((r) => ({ id: r.id, ...(r.data as CustomExercise) })), rows.map((r) => [r.id, (r.data as CustomExercise).name]));
-    const routines = await all(db, "routine");
-    setOwnPrograms((await ownPrograms(db)).map((p) => toProgram(p.id, p, routines)).filter((p) => p !== null));
+    setOwnPrograms(programs.map((p) => toProgram(p.id, p, routines)).filter((p) => p !== null));
     return rows; // a new array each time, so screens redraw with the new names
   }, [db]);
 

@@ -224,3 +224,34 @@ test("a plan from a removed program leaves the app working and the logs whole", 
   await page.getByRole("button", { name: /Workout Logs/ }).click();
   await expect(page.locator("details")).toHaveCount(20);
 });
+
+test("a program's own workout is kept out of Workout Builder and edited in the program", async ({ page }) => {
+  await tab(page, "More");
+  const at = new Date().toISOString();
+  const file = { workouts: [], sets: [], records: [
+    { id: "w1", kind: "routine", day: null, deleted: false, updated_at: at, data: { title: "Heavy Day", program: "program:x", exercises: [{ series: "A", exerciseId: "bench", tempo: "3-0-1-0", sets: [10, 8, 6].map((n) => ({ type: "WRK", reps: [n, n], rest: 90 })) }] } },
+    { id: "program:x", kind: "setting", day: null, deleted: false, updated_at: at, data: { value: { name: "My Split", rounds: 3, days: ["w1", "rest", "rest", "rest", "rest", "rest", "rest"] } } },
+  ] };
+  await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByText(/Brought back 2/)).toBeVisible();
+  await tab(page, "Workout");
+  await page.getByRole("button", { name: /^Workout Builder/ }).click();
+  await expect(page.getByText("Push A")).toBeVisible();
+  await expect(page.getByText("Heavy Day")).toHaveCount(0);
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /^Explore Programs/ }).last().click();
+  await page.getByRole("button", { name: /^My Split/ }).click();
+  await expect(page.getByText("Phase 1, weeks 1–3. 1 workout a week.")).toBeVisible();
+  await page.locator("summary", { hasText: "Heavy Day" }).click();
+  await expect(page.getByText("Reps: 10 8 6")).toBeVisible();
+  await expect(page.getByText("Tempo: 3/0/1/0")).toBeVisible();
+  await page.getByRole("button", { name: "Edit workout" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Heavier Day");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.locator("summary", { hasText: "Heavier Day" })).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Start program" }).click();
+  await expect(page.getByText("My Split. Week 1 of 3")).toBeVisible();
+  await page.getByRole("button", { name: /^Workout Builder/ }).click();
+  await expect(page.getByText("Heavier Day")).toHaveCount(0);
+});
