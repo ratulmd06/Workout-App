@@ -238,36 +238,36 @@ E2 pushdown 3x12-15 r60 drop`,
     week: { Beginner: "lower_power rest upper_power rest full rest rest", Intermediate: "lower_power upper_power rest full lower_str rest rest", Advanced: "lower_power upper_power rest lower_str upper_str full rest" },
     first: "Move fast. Leave three reps in hand on jumps and cleans.", later: { focus: "Heavier strength work, same speed.", mainReps: 0 },
     days: {
-      "lower_power:Lower Power": `A box_jump 4x3-5 r90
-B trap_dead 4x4-6 r180
-C split_squat 3x8-10 r90
-D kb_swing 3x12-15 r75
-E seated_curl 3x8-10 r75 i
-F pallof 3x10-12 r45`,
+      "lower_power:Lower Power": `A jump_squat 4x3-5 r90
+B squat 4x4-6 r180 =belt_squat
+C single_press 3x8-10 r90
+D seated_curl 3x8-10 r75
+E kb_swing 3x12-15 r75 i
+F hang_raise 3x8-12 r45`,
       "upper_power:Upper Power": `A med_slam 4x5-6 r75
-B push_press 4x4-6 r150 =db_shoulder
-C pullup 4x5-8 r120 =pulldown
-D db_bench 3x8-10 r90
-E face_pull 3x12-15 r60 i
+B neutral_pullup 4x5-8 r120 =pulldown
+C plate_shoulder 4x4-6 r150
+D incline_db 3x8-10 r90
+E lying_face_pull 3x12-15 r60 i
 F carry 3x40-60 r90`,
       "full:Full Body Engine": `A power_clean 5x2-4 r120 =kb_swing
-B front_squat 3x5-7 r150 =goblet
-C dip 3x8-12 r90 i
-D cable_row 3x8-10 r90
+B belt_squat 3x6-8 r150
+C chest_tbar 3x8-10 r90
+D dip 3x8-12 r90 i
 E sled 5x30-40 r75
-F hang_raise 3x8-12 r60`,
-      "lower_str:Lower Strength": `A jump_squat 3x4-5 r90
-B box_squat 5x3-5 r180
-C rdl 3x6-8 r120
-D stepup 3x8-10 r75
-E tib 3x15-20 r45
-F seat_calf 3x12-15 r45`,
-      "upper_str:Upper Strength": `A pause_bench 5x3-5 r180
+F pallof 3x10-12 r60`,
+      "lower_str:Lower Strength": `A box_jump 3x4-5 r90
+B deadlift 5x3-5 r180
+C hack 3x6-8 r150
+D lying_curl 3x8-10 r75
+E donkey_calf 3x12-15 r45
+F tib 3x15-20 r45`,
+      "upper_str:Upper Strength": `A plate_press 5x4-6 r180
 B row 4x5-7 r120
-C ohp 3x6-8 r120
-D chinup 3x6-10 r90
-E1 bent_rear 3x12-15 r15
-E2 hammer 3x10-12 r60`,
+C db_shoulder 3x6-8 r120
+D high_row 3x8-10 r90
+E1 cable_rear 3x12-15 r15
+E2 cross_hammer 3x10-12 r60`,
     },
   },
   {
