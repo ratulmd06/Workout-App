@@ -382,6 +382,7 @@ test("shows a picture for every exercise, and a badge for the level", async ({ p
 test("changes a workout for today before starting it, and the program stays as it is", async ({ page }) => {
   await page.getByRole("button", { name: "View workout" }).click();
   const names = page.locator(".lifts h3");
+  await expect(names.first()).toBeVisible();
   const written = await names.allTextContents();
   await page.getByRole("button", { name: `How to do ${written[0]}` }).click();
   await expect(page.getByRole("dialog").getByText("Watch out for")).toBeVisible();
