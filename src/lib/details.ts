@@ -25,12 +25,12 @@ export async function saveOldDetails(db: LocalDb) {
   }
 }
 
+/** Also for a deleted workout, so that it is whole if someone brings it back on this phone. */
 export async function applyDetails(db: LocalDb, records: Pick<RecordRow, "id" | "data" | "deleted">[]) {
-  for (const r of records) {
-    if (r.deleted || !r.id.startsWith(PREFIX)) continue;
-    for (const [id, d] of Object.entries((r.data as { value: Record<string, Detail> }).value)) {
-      const set = await db.sets.get(id);
-      if (set && !set.target) await db.sets.update(id, { series: d.series, target: d.target, rest: d.rest, tempo: d.tempo });
-    }
-  }
+  const details = new Map(records.filter((r) => r.id.startsWith(PREFIX)).flatMap((r) => Object.entries((r.data as { value: Record<string, Detail> }).value)));
+  if (!details.size) return;
+  await db.transaction("rw", db.sets, async () => {
+    const sets = (await db.sets.bulkGet([...details.keys()])).filter((s) => s !== undefined && !s.target) as SetRow[];
+    await db.sets.bulkPut(sets.map((s) => { const { series, target, rest, tempo } = details.get(s.id)!; return { ...s, series, target, rest, tempo }; }));
+  });
 }

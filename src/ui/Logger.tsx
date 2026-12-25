@@ -9,6 +9,7 @@ import { isTimed, SET_HELP } from "../data/programs";
 import { addExercise, addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, rearrange, removeSet, swapExercise, type Rest, restLeft, setName, startHold, tickSet, untickSet } from "../lib/session";
 import { HowTo, Steps, Targets } from "./bits";
 import { PickExercise } from "./Builder";
+import { saveProblem } from "../lib/problem";
 import { ExerciseMenu, Notes, Rearrange } from "./ExerciseMenu";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { Figure } from "./Figure";
@@ -84,7 +85,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
   const left = restLeft(rest, now);
   const finish = async () => {
     try { await finishWorkout(db, workout.id); onFinished(); }
-    catch (e) { setMessage((e as Error).message); setAsking(null); }
+    catch (e) { setMessage(saveProblem(e) ?? (e as Error).message); setAsking(null); }
   };
 
   return (
@@ -133,10 +134,14 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
 
 function ExerciseCard({ db, sets, onRearrange, onRecord }: { db: LocalDb; sets: SetRow[]; /** Missing when there is only one series. */ onRearrange?: () => void; onRecord: (r: string[]) => void }) {
   const info = exercise(sets[0].exercise_id);
-  const last = useLiveQuery(async () => {
-    const ids = new Set(sets.map((s) => s.id));
-    return (await history(db, info.id)).filter((l) => !ids.has(l.id)).at(-1) ?? null;
-  }, [db, info.id, sets.length]);
+  // Looked up once for each exercise. Doing it again on every key and tick would read years of sets each time.
+  const [last, setLast] = useState<Awaited<ReturnType<typeof history>>[number] | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const ids = new Set(sets.map((x) => x.id));
+    void history(db, info.id).then((all) => { if (!gone) setLast(all.filter((l) => !ids.has(l.id)).at(-1) ?? null); });
+    return () => { gone = true; };
+  }, [db, info.id]);
   const unit = sets[0].unit;
   const suggested = last ? Math.round(toUnit(last.weight, last.unit, unit) * 2) / 2 : null;
   const [sheet, setSheet] = useState<"more" | "swap" | "info" | "notes" | null>(null);
@@ -200,7 +205,7 @@ function SetLine({ db, set, number, suggested, unloaded, onRecord }:
       if (w === null) { setError("Enter a weight. Use 0 for bodyweight"); return; }
       onRecord(await tickSet(db, set.id, r!, w));
       setWeight(String(w)); setReps(String(r));
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(saveProblem(e) ?? (e as Error).message); }
   };
   return (
     <li className={done ? "done" : ""}>

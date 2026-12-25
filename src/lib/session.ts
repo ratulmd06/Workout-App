@@ -71,13 +71,15 @@ export async function tickSet(db: LocalDb, id: string, reps: number, weight: num
   if (!Number.isFinite(weight) || weight < 0 || weight > 5000) throw new Error("Weight must be between 0 and 5000");
   const set = await db.sets.get(id);
   if (!set) throw new Error("That set is gone");
-  const before = (await history(db, set.exercise_id)).filter((l) => l.id !== id);
+  // Saved before anything else. Looking up records reads years of sets, and the app may be closed meanwhile.
   const at = new Date(now).toISOString();
   await db.transaction("rw", db.sets, db.kv, async () => {
     await db.sets.update(id, { reps, weight, done_at: at, updated_at: at, dirty: 1 });
     await db.put("rest", { startedAt: now, endsAt: now + set.rest * 1000 } satisfies Rest);
   });
-  return isLift(set) ? newRecords({ weight, reps, unit: set.unit }, before) : [];
+  if (!isLift(set)) return [];
+  const before = (await history(db, set.exercise_id)).filter((l) => l.id !== id);
+  return newRecords({ weight, reps, unit: set.unit }, before);
 }
 
 /** Swaps an exercise in the open workout. Sets that are already logged stay as they were. */
@@ -176,7 +178,8 @@ export async function finishWorkout(db: LocalDb, id: string) {
 export async function discardWorkout(db: LocalDb, id: string) {
   await db.transaction("rw", db.workouts, db.sets, db.kv, db.records, async () => {
     const w = await db.workouts.get(id);
-    if (!w || w.finished_at !== null) throw new Error("Only an open workout can be discarded");
+    if (!w) return; // a second tap
+    if (w.finished_at !== null) throw new Error("Only an open workout can be discarded");
     await db.sets.where("workout_id").equals(id).delete();
     await db.workouts.delete(id);
     await db.put("rest", null);

@@ -1,6 +1,7 @@
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
 import { goodRecord, goodSet, goodWorkout } from "./check";
 import { applyDetails } from "./details";
+import type { Table } from "dexie";
 import type { LocalDb, SetRow, WorkoutRow } from "./db";
 import type { SharedWeek } from "./streak";
 
@@ -69,10 +70,9 @@ export async function unsent(db: LocalDb): Promise<number> {
 /** Only clean if nobody edited the row while it was being sent. */
 async function markClean(db: LocalDb, name: Synced, rows: { id: string; updated_at: string }[]) {
   await db.transaction("rw", db[name], async () => {
-    for (const row of rows) {
-      const now = await db[name].get(row.id);
-      if (now?.updated_at === row.updated_at) await db[name].update(row.id, { dirty: 0 });
-    }
+    const now = await (db[name] as Table<{ updated_at: string }, string>).bulkGet(rows.map((r) => r.id));
+    const same = rows.filter((r, i) => now[i]?.updated_at === r.updated_at).map((r) => r.id);
+    await (db[name] as Table<{ dirty: 0 | 1 }, string>).where("id").anyOf(same).modify({ dirty: 0 });
   });
 }
 
@@ -86,17 +86,21 @@ async function pull(db: LocalDb, cloud: Cloud) {
     const good = name === "workouts" ? goodWorkout : name === "sets" ? goodSet : goodRecord;
     let newest = last;
     await db.transaction("rw", db[name], db.kv, async () => {
+      const table = db[name] as Table<{ updated_at: string }, string>;
+      // All at once: row by row, a new phone would take minutes for years of training.
+      const known = new Map((await table.bulkGet(rows.map((r) => r.id))).flatMap((r, i) => (r ? [[rows[i].id, r] as const] : [])));
+      const next = new Map<string, { updated_at: string }>();
       for (const row of rows) {
         const { synced_at, ...rest } = row as CloudSet & CloudWorkout & CloudRecord & { user_id?: string };
         delete rest.user_id;
         if (synced_at && Date.parse(synced_at) > Date.parse(newest)) newest = synced_at;
         if (!good(row)) continue;
-        const mine = await db[name].get(row.id);
+        const mine = next.get(row.id) ?? known.get(row.id);
         if (mine && Date.parse(mine.updated_at) >= Date.parse(row.updated_at)) continue;
-        if (name === "workouts") await db.workouts.put({ ...rest, dirty: 0 });
-        else if (name === "records") await db.records.put({ ...rest, dirty: 0 });
-        else await db.sets.put({ series: "", target: "", rest: 0, ...mine, ...rest, weight: Number(rest.weight), dirty: 0 });
+        const fresh = name === "sets" ? { series: "", target: "", rest: 0, ...mine, ...rest, weight: Number(rest.weight), dirty: 0 } : { ...rest, dirty: 0 };
+        next.set(row.id, fresh);
       }
+      await table.bulkPut([...next.values()]);
       await db.put(cursor, newest);
     });
     if (name === "records") await applyDetails(db, (rows as CloudRecord[]).filter(goodRecord));

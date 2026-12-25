@@ -15,6 +15,7 @@ import { sync, unsent } from "../lib/sync";
 import { Dashboard } from "./Dashboard";
 import { Logger } from "./Logger";
 import { WorkoutTab } from "./Train";
+import { SaveAlert } from "./SaveAlert";
 import { Setup } from "./Setup";
 import { Trouble } from "./Trouble";
 import { You } from "./You";
@@ -130,7 +131,7 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   if (open === undefined || custom === undefined || setup === undefined) return null;
   const shown = waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`;
   const banner = status === SIGN_IN && <p role="alert" className="alert">{SIGN_IN}. New entries are only on this phone. <button onClick={onSignOut}>Sign in</button></p>;
-  if (open) return <Trouble key="logger" db={db}><Logger db={db} workout={open} status={shown} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} /></Trouble>;
+  if (open) return <Trouble key="logger" db={db}><SaveAlert /><Logger db={db} workout={open} status={shown} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} /></Trouble>;
   if (setup) return <Trouble key="setup" db={db}><Setup db={db} cloud={cloud} onSync={runSync} /></Trouble>;
   return (
     <>
@@ -138,6 +139,7 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
         <span role="status">{shown}</span>
       </header>
       {banner}
+      <SaveAlert />
       <main>
         <Trouble key={tab} db={db}>
         {tab === "Workout" && <WorkoutTab db={db} />}

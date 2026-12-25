@@ -29,7 +29,8 @@ export class LocalDb extends Dexie {
 
   /** One database per person, so two people can share a phone without mixing logs. */
   constructor(userId: string) {
-    super(`workout-${userId}`);
+    // Strict: a set counts as saved once it is on the disk, so an empty battery can't take it back.
+    super(`workout-${userId}`, { chromeTransactionDurability: "strict" });
     this.version(1).stores({
       workouts: "id, dirty, finished_at, local_date",
       sets: "id, dirty, workout_id, exercise_id",

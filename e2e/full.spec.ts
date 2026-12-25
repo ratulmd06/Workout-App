@@ -549,3 +549,25 @@ test("asks for the basics once, after the first sign-in", async ({ page }) => {
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
 });
+
+test("says so in plain words when the phone is out of storage, and saves once there is space", async ({ page }) => {
+  page.removeAllListeners("pageerror"); // the failed save is the point here
+  await page.getByRole("button", { name: "Start Day 1" }).click();
+  await page.getByLabel("Set 1 weight").first().fill("40");
+  await page.getByLabel("Set 1 reps").first().fill("8");
+  await page.evaluate(() => {
+    const real = IDBObjectStore.prototype.put;
+    const full = window as unknown as { free: () => void };
+    IDBObjectStore.prototype.put = () => { throw new DOMException("no space", "QuotaExceededError"); };
+    full.free = () => { IDBObjectStore.prototype.put = real; };
+  });
+  const tick = page.getByRole("button", { name: "Set 1 done" }).first();
+  await tick.click();
+  await expect(page.getByRole("alert").first()).toContainText("Your phone is out of storage");
+  await expect(tick).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => (window as unknown as { free: () => void }).free());
+  await tick.click();
+  await expect(tick).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(tick).toHaveAttribute("aria-pressed", "true");
+});

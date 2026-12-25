@@ -38,6 +38,7 @@ To use real accounts:
 
 ```bash
 npm test                                   # logic, programs, storage and sync
+VITE_STRESS=500 npx vitest run src/lib/stress.test.ts   # 500 random histories on two phones with a bad connection
 npm run test:db                            # privacy rules, on a throwaway Postgres
 npm run build && npx playwright install chromium && npm run test:e2e   # the app in a phone-sized browser
 ```
