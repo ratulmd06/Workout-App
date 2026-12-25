@@ -10,9 +10,8 @@ An offline-first workout tracker for two people who train apart and keep each ot
 
 ## At a glance
 
-| | |
+| What it is | An installable web app, designed for two iPhones |
 |---|---|
-| **What it is** | An installable web app, designed for two iPhones |
 | **Front end** | React, TypeScript, Vite, three.js |
 | **Data** | IndexedDB on the phone (Dexie), Postgres in the cloud (Supabase) |
 | **Privacy** | Row-level security in the database, tested on every push |
@@ -31,18 +30,12 @@ An offline-first workout tracker for two people who train apart and keep each ot
 ## How it works
 
 ```mermaid
-flowchart LR
-  subgraph phone["Each person's phone"]
-    ui["React app"] <--> local[("IndexedDB")]
-    local <--> sync["Sync"]
-  end
-  subgraph cloud["Supabase"]
-    rls{{"Row-level security"}} <--> tables[("Workouts, sets, records")]
-    tables -- "on every change" --> history[("Old versions")]
-    tables --> streak["Weekly goal: hit or not"]
-  end
-  sync <--> rls
-  streak -- "all the other person can see" --> sync
+flowchart TB
+  ui["React app"] <-- "every value, as it is typed" --> local[("Database on the phone<br/>IndexedDB")]
+  local <-- "in the background, when there is a connection" --> rls{{"Privacy rules<br/>row-level security"}}
+  rls <--> tables[("Cloud database<br/>Postgres")]
+  tables -- "on every change" --> history[("Old versions")]
+  tables -- "goal hit or not, nothing else" --> partner["The other person's streak"]
 ```
 
 The screens only talk to the database on the phone, so the app works the same with no signal. Sync runs in the background and sends what's new.
