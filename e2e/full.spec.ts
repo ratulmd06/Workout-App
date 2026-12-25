@@ -563,7 +563,8 @@ test("says so in plain words when the phone is out of storage, and saves once th
   });
   const tick = page.getByRole("button", { name: "Set 1 done" }).first();
   await tick.click();
-  await expect(page.getByRole("alert").first()).toContainText("Your phone is out of storage");
+  // The message under the set itself: the one on top can come from another save, before this tap is done.
+  await expect(page.locator(".logger li").getByRole("alert")).toContainText("Your phone is out of storage");
   await expect(tick).toHaveAttribute("aria-pressed", "false");
   await page.evaluate(() => (window as unknown as { free: () => void }).free());
   await tick.click();
