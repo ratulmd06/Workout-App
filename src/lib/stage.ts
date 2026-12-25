@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { buildGym } from "./gym";
 import { between, type Body, buildMannequin, type Pose } from "./mannequin";
-import { type Scene, sceneOf } from "./patterns";
+import { sceneOf } from "./patterns";
+import type { Scene } from "./poses";
 
 /** Seconds to stay in each position before moving on. */
 const HOLD = 0.3;

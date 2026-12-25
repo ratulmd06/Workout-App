@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "../data/exercises";
 import { HOW } from "../data/how";
+import { MOBILITY } from "./mobility";
 import { buildStage } from "./stage";
 import { facts, longestRun, MEDALS, xp } from "./stats";
 
@@ -29,7 +30,7 @@ describe("instructions", () => {
 });
 
 describe("animations", () => {
-  it.each(EXERCISES.map((e) => [e.name, e.move, e.primary] as const))("%s has one that stays in the room", (_name, move, muscle) => {
+  it.each([...EXERCISES.map((e) => [e.name, e.move, e.primary] as const), ...Object.keys(MOBILITY).map((code) => [code, code, "Hips"] as const)])("%s has one that stays in the room", (_name, move, muscle) => {
     const stage = buildStage(move!, muscle)!;
     expect(stage).toBeDefined();
     for (const part of [0, 0.3, 0.6, 0.9]) {

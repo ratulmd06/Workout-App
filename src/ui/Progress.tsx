@@ -1,3 +1,4 @@
+import { isLift } from "../data/programs";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { exerciseName } from "../data/exercises";
@@ -41,13 +42,13 @@ function Overview({ db }: { db: LocalDb }) {
   const shown = weighs.filter((w) => w.day! >= from);
   const w = (r: Rec<"weigh">) => show(r.data.weight, r.data.unit, unit);
   const change = shown.length > 1 ? Math.round((w(shown.at(-1)!) - w(shown[0])) * 10) / 10 : 0;
-  const lifts = [...new Set(sets.filter((s) => s.set_type !== "WRM").map((s) => s.exercise_id))].sort((a, b) => exerciseName(a).localeCompare(exerciseName(b)));
+  const lifts = [...new Set(sets.filter(isLift).map((s) => s.exercise_id))].sort((a, b) => exerciseName(a).localeCompare(exerciseName(b)));
   const chosen = lift || lifts[0];
   const dayOf = new Map(workouts.map((x) => [x.id, x.local_date]));
   const perDay = new Map<string, typeof sets>();
-  for (const s of sets) if (s.exercise_id === chosen && s.set_type !== "WRM") perDay.set(dayOf.get(s.workout_id)!, [...(perDay.get(dayOf.get(s.workout_id)!) ?? []), s]);
+  for (const s of sets) if (s.exercise_id === chosen && isLift(s)) perDay.set(dayOf.get(s.workout_id)!, [...(perDay.get(dayOf.get(s.workout_id)!) ?? []), s]);
   const maxes = [...perDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, rows]) => ({ day, value: Math.round(best(rows.map(toLift), unit).estMax) })).filter((p) => p.value > 0);
-  const record = best(sets.filter((s) => s.exercise_id === chosen && s.set_type !== "WRM").map(toLift), unit);
+  const record = best(sets.filter((s) => s.exercise_id === chosen && isLift(s)).map(toLift), unit);
   const month = workouts.filter((x) => x.local_date > addDays(today, -30));
   return (
     <>

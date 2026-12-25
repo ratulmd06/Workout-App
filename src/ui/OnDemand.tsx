@@ -7,6 +7,9 @@ import { Icon } from "./bits";
 import { WorkoutView } from "./WorkoutView";
 
 const ALL = "All", FAVORITES = "Favorites";
+/** The order of the tabs. A tag that isn't here comes last. */
+const ORDER = ["Under 40 min", "Light Equipment", "Push", "Pull", "Legs", "Chest", "Back", "Shoulders", "Arms", "Core", "Warm-Up & Rehab"];
+const place = (tag: string) => (ORDER.indexOf(tag) + ORDER.length + 1) % (ORDER.length + 1);
 
 /** Ready-made single workouts for any day, by kind. */
 export function OnDemand({ db, tag, onTag, openId, onOpen }: { db: LocalDb; tag: string; onTag: (t: string) => void; openId: string | null; onOpen: (id: string | null) => void }) {
@@ -23,7 +26,7 @@ export function OnDemand({ db, tag, onTag, openId, onOpen }: { db: LocalDb; tag:
       planned={{ title: open.data.title, routineId: open.id }}
       action={<button aria-pressed={liked} className={liked ? "liked" : undefined} onClick={() => void setSetting(db, "favorites", liked ? favorites.filter((f) => f !== open.id) : [...favorites, open.id])}><Icon name="star" />Favorite</button>} />;
   }
-  const tabs = [ALL, FAVORITES, ...new Set(list.flatMap((r) => r.data.onDemand!.tags))];
+  const tabs = [ALL, FAVORITES, ...[...new Set(list.flatMap((r) => r.data.onDemand!.tags))].sort((a, b) => place(a) - place(b))];
   const shown = tabs.includes(tag) ? tag : ALL;
   const some = list.filter((r) => shown === ALL || (shown === FAVORITES ? favorites.includes(r.id) : r.data.onDemand!.tags.includes(shown)));
   return (

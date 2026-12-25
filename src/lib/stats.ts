@@ -1,3 +1,4 @@
+import { isLift } from "../data/programs";
 import type { SetRow, WorkoutRow } from "./db";
 import { addDays, weekStart } from "./dates";
 import { best, type Lift, toUnit, type Unit, volume } from "./metrics";
@@ -28,7 +29,7 @@ export function facts(workouts: WorkoutRow[], sets: SetRow[], weighDays: string[
   const hour = (w: WorkoutRow) => new Date(w.started_at).getHours();
   const seen = new Map<string, number>();
   let records = 0;
-  for (const s of sets.filter((x) => x.set_type !== "WRM").sort((a, b) => a.done_at!.localeCompare(b.done_at!))) {
+  for (const s of sets.filter(isLift).sort((a, b) => a.done_at!.localeCompare(b.done_at!))) {
     const max = best([toLift(s)], "lb").heaviest;
     const old = seen.get(s.exercise_id);
     if (old !== undefined && max > old + 0.01) records += 1;

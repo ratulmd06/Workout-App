@@ -1,4 +1,4 @@
-import { type Day, SET_NAMES, targetText } from "../data/programs";
+import { type Day, isLift, SET_NAMES, targetText } from "../data/programs";
 import { editTime, localDate } from "./dates";
 import { detailsId, saveDetails } from "./details";
 import { clearDraft } from "./draft";
@@ -49,10 +49,10 @@ export async function editSet(db: LocalDb, id: string, patch: { reps?: number | 
   await db.sets.update(id, { ...patch, updated_at: stamp(), dirty: 1 });
 }
 
-/** Lifts already logged for an exercise, warm-ups left out. */
+/** Lifts already logged for an exercise, without warm-ups and holds for time. */
 export async function history(db: LocalDb, exerciseId: string): Promise<(Lift & { id: string; done_at: string })[]> {
   const rows = await db.sets.where("exercise_id").equals(exerciseId)
-    .filter((s) => s.done_at !== null && !s.deleted && s.set_type !== "WRM" && s.reps !== null && s.weight !== null).toArray();
+    .filter((s) => s.done_at !== null && !s.deleted && isLift(s) && s.reps !== null && s.weight !== null).toArray();
   const workouts = await db.workouts.bulkGet([...new Set(rows.map((r) => r.workout_id))]);
   const live = new Set(workouts.filter((w) => w && !w.deleted).map((w) => w!.id));
   return rows.filter((r) => live.has(r.workout_id))
@@ -71,7 +71,7 @@ export async function tickSet(db: LocalDb, id: string, reps: number, weight: num
     await db.sets.update(id, { reps, weight, done_at: at, updated_at: at, dirty: 1 });
     await db.put("rest", { startedAt: now, endsAt: now + set.rest * 1000 } satisfies Rest);
   });
-  return set.set_type === "WRM" ? [] : newRecords({ weight, reps, unit: set.unit }, before);
+  return isLift(set) ? newRecords({ weight, reps, unit: set.unit }, before) : [];
 }
 
 /** Swaps an exercise in the open workout. Sets that are already logged stay as they were. */

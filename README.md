@@ -8,7 +8,8 @@ A training log for exactly two people. Each has a private account. The only thin
 
 ## What it does
 
-- **Your own programs.** Build workouts, put them in order with rest days and phases, and the app opens on the next one. See every day up front, drag days into a new order, mark one off or restart. They are stored only in your account.
+- **Your own programs.** Rest days and phases included, and the app opens on the next workout. See every day up front, drag days into a new order, mark one off or restart. A program can't be deleted, and changes made during a workout count for that day only. They are stored only in your account.
+- **On-demand workouts.** Single sessions, warm-ups and stretches for any day, with tabs by type and favorites. Timed holds have their own timer.
 - **A workout builder**, an exercise library with a 3D animation and step-by-step instructions for every exercise, a calendar, 11 set types, supersets, notes, swaps and personal records.
 - **A dashboard** with body weight and strength charts, habits, lifetime stats and medals.
 - **Offline first.** Every value is saved on the phone as it is typed and synced when there is a connection.

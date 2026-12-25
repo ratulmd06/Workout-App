@@ -149,7 +149,7 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
           {howOpen && <><Figure move={info.move} name={info.name} muscle={info.primary} />{info.how && <Steps text={info.how} />}</>}
         </details>
       )}
-      <p className="muted">{info.primary}. {last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
+      <p className="muted">{info.primary}. {sets.every((s) => isTimed(s.target)) ? "Held for time" : last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
       <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} unloaded={info.equipment === "Bodyweight" || info.equipment === "Band"} onRecord={onRecord} />)}</ul>
       {noted.note && <p className="muted">Note: {noted.note}</p>}
       {sheet === "more" && (

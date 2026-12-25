@@ -43,3 +43,5 @@ export const program = (id: string) => mine.find((p) => p.id === id);
 export const targetText = ({ reps: [low, high], timed }: Pick<PlannedSet, "reps" | "timed">) => (high === 0 ? "Max" : low === high ? `${low}` : `${low}-${high}`) + (timed && high ? "s" : "");
 /** Whether a target is a hold, such as "45s". */
 export const isTimed = (target: string) => target.endsWith("s");
+/** Whether a logged set counts as a lift: not a warm-up, and not a hold for time. */
+export const isLift = (s: { set_type: SetType; target: string }) => s.set_type !== "WRM" && !isTimed(s.target);
