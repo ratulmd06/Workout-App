@@ -2,13 +2,42 @@ import * as THREE from "three";
 
 /**
  * A person built from simple shapes, in meters. The figure faces +z, up is +y
- * and its left side is +x. Feet and hands are placed first and the knees and
- * elbows follow from them, so contact with the floor or the equipment is exact.
+ * and its left side is +x. A pose describes the left side; the right side
+ * mirrors it unless it has its own. Hands and feet that touch something are
+ * placed first and the elbows and knees follow, so the contact is exact.
  */
 export type V3 = [number, number, number];
-export interface Hand { /** Wrist position, measured from the middle of the chest. */ at: V3; /** Where the fingers point and the palm faces. */ fingers: V3; palm: V3; /** 0 is an open hand, 1 a closed grip. */ curl: number; elbow: V3 }
-export interface Foot { /** Ankle position on the floor. */ at: V3; /** Degrees the toes turn out, and how far the heel is raised. */ out: number; pitch: number }
-export interface Pose3 { hips: V3; /** Degrees of forward lean of the hips, the chest and the head. */ lean: number; chest: number; look: number; hand: Hand; foot: Foot }
+export interface Arm {
+  /** Either where the middle of the closed hand is (measured from the chest when `onChest`)... */
+  grip?: V3; onChest?: boolean; /** and where the elbow points... */ pole?: V3;
+  /** ...or the directions of the upper arm and the forearm. */
+  up?: V3; fore?: V3;
+  /** Where the thumb side points, or how far the forearm is turned: 0 palms up, 90 palms in, 180 palms down. */
+  thumb?: V3; roll?: number;
+  /** For hands that don't close around a handle: where the fingers point and the palm faces. `grip` is then the wrist. */
+  fingers?: V3; palm?: V3;
+  /** 0 is an open hand, 1 a closed grip. Degrees the wrist bends toward the palm. */
+  curl?: number; bend?: number;
+}
+export interface Leg {
+  /** Either where the ankle is and where the knee points... */
+  at?: V3; knee?: V3;
+  /** ...or the directions of the thigh and the shin. */
+  thigh?: V3; shin?: V3;
+  /** Degrees the toes turn out and the heel is raised, or where the toes point when the foot is not on the floor. */
+  out?: number; pitch?: number; toe?: V3;
+}
+export interface Pose {
+  hips: V3;
+  /** Degrees of forward lean of the hips, the chest and the head. -90 is lying on the back, 90 is face down. */
+  lean: number; chest?: number; look?: number;
+  /** Degrees the chest turns to the left, the body tips to the right, and meters the shoulders are raised. */
+  turn?: number; tip?: number; shrug?: number;
+  arm: Arm; armR?: Arm; leg: Leg; legR?: Leg;
+}
+/** Where things are once the body is in a pose, for the equipment to follow. */
+export interface Side { grip: THREE.Vector3; /** Toward the thumb side, the fingers and out of the palm. */ thumb: THREE.Vector3; fingers: THREE.Vector3; palm: THREE.Vector3; wrist: THREE.Vector3; elbow: THREE.Vector3; shoulder: THREE.Vector3; hip: THREE.Vector3; knee: THREE.Vector3; ankle: THREE.Vector3; toe: THREE.Vector3; sole: THREE.Vector3 }
+export interface Body { left: Side; right: Side; /** The frame of the spine at a height above the hips: x left, y toward the head, z to the front. */ spine: (height: number) => THREE.Matrix4; head: THREE.Vector3 }
 
 const LENGTH = { thigh: 0.45, shin: 0.43, upper: 0.3, lower: 0.27, spine: 0.5 };
 const SKIN = new THREE.Color("#c99b78"), SHIRT = new THREE.Color("#3a4557"), SHORTS = new THREE.Color("#1f2630"), SHOE = new THREE.Color("#e9e5df"), HAIR = new THREE.Color("#2c1e16"), HOT = new THREE.Color("#ff9d1f");
@@ -54,7 +83,7 @@ function shade(g: THREE.BufferGeometry) {
 }
 
 const painted = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide });
-const plain = (color: THREE.ColorRepresentation, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+export const plain = (color: THREE.ColorRepresentation, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const hot = (base: THREE.Color, amount: number) => base.clone().lerp(HOT, THREE.MathUtils.clamp(amount, 0, 1));
 
 /** Points an object from one place to another, with its front (z) toward `front`. */
@@ -114,7 +143,7 @@ export function buildMannequin(muscle: string) {
   const thighPaint: Paint = (y, a) => {
     const base = y < 0.27 ? SHORTS : SKIN;
     const span = smooth(y, 0.05, 0.12) * (1 - smooth(y, 0.37, 0.43));
-    return hot(base, is("Quads") ? front(a) * span : is("Hamstrings") ? front(a + Math.PI) * span : 0);
+    return hot(base, is("Quads") ? front(a) * span : is("Hamstrings") ? front(a + Math.PI) * span : is("Adductors") ? front(Math.abs(a) - Math.PI / 2) * span * 0.8 : 0);
   };
   const legs = [1, -1].map((s) => {
     const shoe = new THREE.Group();
@@ -123,7 +152,7 @@ export function buildMannequin(muscle: string) {
     const base = new THREE.Mesh(loft([[-0.09, 0, 0], [-0.085, 0.032, 0.01], [-0.04, 0.04, 0.011], [0.1, 0.05, 0.011], [0.17, 0.045, 0.01], [0.21, 0.02, 0.008], [0.215, 0, 0]], () => new THREE.Color("#b9b3aa")), painted());
     base.rotation.x = Math.PI / 2; base.position.y = -0.082; shoe.add(base);
     root.add(shoe);
-    return { s, thigh: add(loft(THIGH, thighPaint)), shin: add(loft(SHIN, (y, a) => hot(y > 0.345 ? SHOE : SKIN, is("Calves") ? front(a + Math.PI) : 0))), shoe };
+    return { s, thigh: add(loft(THIGH, thighPaint)), shin: add(loft(SHIN, (y, a) => hot(y > 0.345 ? SHOE : SKIN, is("Calves") ? front(a + Math.PI) : is("Anterior Tibialis") ? front(a) : 0))), shoe };
   });
   const arms = [1, -1].map((s) => {
     const hand = buildHand(s);
@@ -135,7 +164,7 @@ export function buildMannequin(muscle: string) {
   const trunkPaint: Paint = (y, a) => {
     const base = y < 0.03 ? SHORTS : y > 0.537 ? SKIN : SHIRT;
     const back = front(a + Math.PI);
-    return hot(base, is("Chest") ? front(a) * smooth(y, 0.3, 0.34) * (1 - smooth(y, 0.46, 0.5)) : is("Back") ? back * smooth(y, 0.14, 0.2) * (1 - smooth(y, 0.47, 0.51)) : is("Traps") ? back * smooth(y, 0.34, 0.42) : is("Lower Back") ? back * smooth(y, 0.05, 0.09) * (1 - smooth(y, 0.2, 0.26)) : is("Core") ? front(a) * smooth(y, 0.04, 0.08) * (1 - smooth(y, 0.28, 0.32)) : is("Glutes") ? back * (1 - smooth(y, 0.02, 0.07)) : 0);
+    return hot(base, is("Chest") ? front(a) * smooth(y, 0.3, 0.34) * (1 - smooth(y, 0.46, 0.5)) : is("Back") ? back * smooth(y, 0.14, 0.2) * (1 - smooth(y, 0.47, 0.51)) : is("Traps") ? back * smooth(y, 0.34, 0.42) : is("Lower Back") ? back * smooth(y, 0.05, 0.09) * (1 - smooth(y, 0.2, 0.26)) : is("Core") ? front(a) * smooth(y, 0.04, 0.08) * (1 - smooth(y, 0.28, 0.32)) : is("Glutes", "Abductors", "Hips") ? back * (1 - smooth(y, 0.02, 0.07)) : 0);
   };
   const trunk = add(loft(TRUNK, trunkPaint, 60));
   const rest = Float32Array.from(trunk.geometry.getAttribute("position").array);
@@ -154,85 +183,134 @@ export function buildMannequin(muscle: string) {
   root.add(head);
   root.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
 
-  /** Puts the body in a pose. Returns the frame of the chest, for things held against it. */
-  function set(p: Pose3): THREE.Matrix4 {
-    const hips = v(p.hips);
+  /** Puts the body in a pose and tells the equipment where the hands, feet and back are. */
+  function set(p: Pose): Body {
+    const chest = p.chest ?? p.lean;
+    const about = new THREE.Matrix4().makeTranslation(...p.hips).multiply(new THREE.Matrix4().makeRotationZ(rad(p.tip ?? 0)));
     // The spine bends evenly from the hips to the chest.
-    const spine = (y: number): { at: THREE.Vector3; pitch: number } => {
-      const top = Math.max(0, Math.min(y, LENGTH.spine));
-      const at = hips.clone();
-      const n = 8;
-      for (let i = 0; i < n; i++) { const a = THREE.MathUtils.degToRad(lerp(p.lean, p.chest, ((i + 0.5) / n) * (top / LENGTH.spine))); at.add(new THREE.Vector3(0, Math.cos(a), Math.sin(a)).multiplyScalar(top / n)); }
-      const pitch = THREE.MathUtils.degToRad(lerp(p.lean, p.chest, top / LENGTH.spine));
-      at.add(new THREE.Vector3(0, Math.cos(pitch), Math.sin(pitch)).multiplyScalar(y - top));
-      return { at, pitch };
+    const spine = (y: number): THREE.Matrix4 => {
+      const part = THREE.MathUtils.clamp(y / LENGTH.spine, 0, 1), n = 8;
+      const at = new THREE.Vector3();
+      for (let i = 0; i < n; i++) at.addScaledVector(sagittal(lerp(p.lean, chest, ((i + 0.5) / n) * part)), (part * LENGTH.spine) / n);
+      const pitch = lerp(p.lean, chest, part);
+      at.addScaledVector(sagittal(pitch), y - part * LENGTH.spine);
+      return about.clone().multiply(new THREE.Matrix4().makeTranslation(at)).multiply(new THREE.Matrix4().makeRotationX(rad(pitch))).multiply(new THREE.Matrix4().makeRotationY(rad((p.turn ?? 0) * part)));
     };
     const place = trunk.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const q = new THREE.Vector3();
     for (let i = 0; i < place.count; i += AROUND + 1) {
-      const { at, pitch } = spine(rest[i * 3 + 1]);
-      for (let j = i; j <= i + AROUND; j++) { const z = rest[j * 3 + 2]; place.setXYZ(j, rest[j * 3], at.y - Math.sin(pitch) * z, at.z + Math.cos(pitch) * z); }
+      const m = spine(rest[i * 3 + 1]);
+      const raise = (p.shrug ?? 0) * smooth(rest[i * 3 + 1], 0.36, 0.46) * (1 - smooth(rest[i * 3 + 1], 0.5, 0.56));
+      for (let j = i; j <= i + AROUND; j++) { q.set(rest[j * 3], raise * smooth(Math.abs(rest[j * 3]), 0.02, 0.12), rest[j * 3 + 2]).applyMatrix4(m); place.setXYZ(j, q.x, q.y, q.z); }
     }
     place.needsUpdate = true;
     shade(trunk.geometry);
-    const chest = spine(0.36);
-    const frame = new THREE.Matrix4().makeRotationX(chest.pitch).setPosition(chest.at);
-    const shoulders = spine(0.46);
-    const base = spine(0.53);
-    const look = THREE.MathUtils.degToRad(p.look);
-    const top = base.at.clone().add(new THREE.Vector3(0, Math.cos((base.pitch + look) / 2), Math.sin((base.pitch + look) / 2)).multiplyScalar(0.165));
-    aim(neck, base.at, top, new THREE.Vector3(0, 0, 1)); neck.position.lerp(top, 0.5);
-    head.position.copy(top).add(new THREE.Vector3(0, 0.02, 0.012)); head.rotation.set(look, 0, 0);
+    const frame = spine(0.36), shoulders = spine(0.46);
+    const base = new THREE.Vector3().setFromMatrixPosition(spine(0.53));
+    const look = p.look ?? chest;
+    const top = base.clone().addScaledVector(sagittal((chest + look) / 2).applyAxisAngle(Z, rad(p.tip ?? 0)), 0.165);
+    const forward = new THREE.Vector3(0, 0, 1).transformDirection(shoulders);
+    aim(neck, base, top, forward); neck.position.lerp(top, 0.5);
+    head.rotation.set(rad(look), 0, rad(p.tip ?? 0), "ZXY");
+    head.rotateY(rad((p.turn ?? 0) * 0.5));
+    head.position.copy(top).add(new THREE.Vector3(0, 0.02, 0.012).applyQuaternion(head.quaternion));
 
-    for (const { s, thigh, shin, shoe } of legs) {
-      const out = THREE.MathUtils.degToRad(p.foot.out) * s;
-      const ankle = v([p.foot.at[0] * s, p.foot.at[1], p.foot.at[2]]);
-      const hip = hips.clone().add(new THREE.Vector3(s * 0.092, -0.03, 0));
-      const toward = new THREE.Vector3(Math.sin(out), 0, Math.cos(out));
-      const knee = joint(hip, ankle, LENGTH.thigh, LENGTH.shin, toward);
-      aim(thigh, hip, knee, toward.clone().add(new THREE.Vector3(0, 0.6, 0)));
-      aim(shin, knee, ankle, toward.clone().add(new THREE.Vector3(0, 0.2, 0)));
-      shoe.position.copy(ankle);
-      shoe.rotation.set(THREE.MathUtils.degToRad(p.foot.pitch), out, 0, "YXZ");
-    }
-    for (const { s, upper, lower, hand } of arms) {
+    const sides = [1, -1].map((s, i) => {
+      const { thigh, shin, shoe } = legs[i], { upper, lower, hand } = arms[i];
       const mirror = (a: V3) => v([a[0] * s, a[1], a[2]]);
-      const shoulder = shoulders.at.clone().add(new THREE.Vector3(s * 0.192, -0.022, -0.006));
-      const wrist = mirror(p.hand.at).applyMatrix4(frame);
-      const elbow = joint(shoulder, wrist, LENGTH.upper, LENGTH.lower, mirror(p.hand.elbow).transformDirection(frame));
-      const fold = wrist.clone().sub(elbow);
-      aim(upper, shoulder, elbow, fold.lengthSq() ? fold : new THREE.Vector3(0, 0, 1));
-      const fingers = mirror(p.hand.fingers).transformDirection(frame), palm = mirror(p.hand.palm).transformDirection(frame);
+      // The leg.
+      const leg = (s < 0 && p.legR) || p.leg;
+      const hip = new THREE.Vector3(s * 0.092, -0.03, 0).applyMatrix4(spine(0));
+      const out = rad(leg.out ?? 0) * s, pitch = rad(leg.pitch ?? 0);
+      const toe = leg.toe ? mirror(leg.toe).normalize() : new THREE.Vector3(Math.sin(out) * Math.cos(pitch), -Math.sin(pitch), Math.cos(out) * Math.cos(pitch));
+      const pole = leg.knee ? mirror(leg.knee) : leg.toe ? toe.clone() : new THREE.Vector3(Math.sin(out), 0, Math.cos(out));
+      let knee: THREE.Vector3, ankle: THREE.Vector3;
+      if (leg.at) { ankle = mirror(leg.at); knee = joint(hip, ankle, LENGTH.thigh, LENGTH.shin, pole); }
+      else { knee = hip.clone().addScaledVector(mirror(leg.thigh!).normalize(), LENGTH.thigh); ankle = knee.clone().addScaledVector(mirror(leg.shin!).normalize(), LENGTH.shin); }
+      const bow = knee.clone().sub(hip.clone().lerp(ankle, 0.5)).addScaledVector(pole.normalize(), 0.12);
+      aim(thigh, hip, knee, bow);
+      aim(shin, knee, ankle, bow);
+      const rise = leg.toe ? knee.clone().sub(ankle) : new THREE.Vector3(0, 1, 0);
+      rise.addScaledVector(toe, -rise.dot(toe)).normalize();
+      shoe.position.copy(ankle);
+      shoe.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rise.clone().cross(toe), rise, toe));
+      // The arm. The shoulder rises with the elbow, as a real one does.
+      const arm = (s < 0 && p.armR) || p.arm;
+      const socket = (lift: number) => new THREE.Vector3(s * (0.192 - lift * 0.35), -0.022 + lift + (p.shrug ?? 0), -0.006).applyMatrix4(shoulders);
+      const up = new THREE.Vector3(0, 1, 0).transformDirection(shoulders);
+      const raised = (dir: THREE.Vector3) => 0.05 * smooth(dir.normalize().dot(up), -0.1, 1);
+      const curl = arm.curl ?? 0.93;
+      let shoulder: THREE.Vector3, elbow: THREE.Vector3, wrist: THREE.Vector3, turn: Turn;
+      if (arm.grip) {
+        const goal = mirror(arm.grip); if (arm.onChest) goal.applyMatrix4(frame);
+        const bend = mirror(arm.pole ?? [0.5, -1, -0.4]);
+        shoulder = socket(raised(goal.clone().sub(socket(0))));
+        wrist = goal.clone(); elbow = shoulder; turn = turned(goal.clone().sub(shoulder), arm, s);
+        for (let n = 0; n < 5; n++) {
+          if (!arm.palm) wrist = goal.clone().addScaledVector(turn.fingers, -GRIP.y).addScaledVector(turn.palm, -GRIP.z);
+          elbow = joint(shoulder, wrist, LENGTH.upper, LENGTH.lower, bend);
+          const reach = wrist.clone().sub(elbow);
+          if (reach.length() > LENGTH.lower + 1e-3) wrist = elbow.clone().addScaledVector(reach.normalize(), LENGTH.lower);
+          turn = turned(wrist.clone().sub(elbow), arm, s);
+        }
+      } else {
+        const dir = mirror(arm.up!).normalize();
+        shoulder = socket(raised(dir.clone()));
+        elbow = shoulder.clone().addScaledVector(dir, LENGTH.upper);
+        wrist = elbow.clone().addScaledVector(mirror(arm.fore!).normalize(), LENGTH.lower);
+        turn = turned(wrist.clone().sub(elbow), arm, s);
+      }
+      const { fingers, palm } = turn;
+      const fold = wrist.clone().sub(elbow).normalize().addScaledVector(elbow.clone().sub(shoulder).normalize(), -1);
+      aim(upper, shoulder, elbow, fold.addScaledVector(new THREE.Vector3(s * 0.2, 0, 1).transformDirection(shoulders), 0.15));
       aim(lower, elbow, wrist, palm);
       aim(hand.group, wrist, wrist.clone().add(fingers), palm);
-      hand.fingers.forEach((f) => { f.rotation.x = p.hand.curl * 1.45; });
-      hand.thumb.forEach((f, i) => { f.rotation.x = p.hand.curl * (i ? 0.7 : 0.9); });
-    }
-    return frame;
+      hand.fingers.forEach((f) => { f.rotation.x = curl * 1.45; });
+      hand.thumb.forEach((f, n) => { f.rotation.x = curl * (n ? 0.7 : 0.9); });
+      return { grip: wrist.clone().addScaledVector(fingers, GRIP.y).addScaledVector(palm, GRIP.z), thumb: palm.clone().cross(fingers).multiplyScalar(s), fingers, palm, wrist, elbow, shoulder, hip, knee, ankle, toe, sole: rise.negate() } satisfies Side;
+    });
+    return { left: sides[0], right: sides[1], spine, head: head.position.clone() };
   }
   return { root, set };
 }
 
-const mix = <T,>(a: T, b: T, t: number): T => (typeof a === "number" ? lerp(a, b as number, t) : Array.isArray(a) ? a.map((x, i) => mix(x, (b as unknown[])[i], t)) : Object.fromEntries(Object.entries(a as object).map(([k, x]) => [k, mix(x, (b as Record<string, unknown>)[k], t)]))) as T;
-export const between = (a: Pose3, b: Pose3, t: number): Pose3 => mix(a, b, t);
+const Z = new THREE.Vector3(0, 0, 1);
+const rad = THREE.MathUtils.degToRad;
+/** Up along a spine that leans forward by some degrees. */
+const sagittal = (lean: number) => new THREE.Vector3(0, Math.cos(rad(lean)), Math.sin(rad(lean)));
+/** The middle of what a closed hand holds, from the wrist: along the fingers and out of the palm. */
+const GRIP = { y: 0.066, z: 0.03 };
 
-/** A dumbbell with round heads, its handle along the y axis. */
-export function buildDumbbell(): THREE.Group {
-  const g = new THREE.Group();
-  const steel = plain("#aab2bc", 0.3, 0.75), rubber = plain("#24282e", 0.55, 0.1);
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0155, 0.16, 20), steel));
-  for (const s of [1, -1]) {
-    const outline = [[0, -0.036], [0.05, -0.036], [0.064, -0.026], [0.064, 0.026], [0.05, 0.036], [0, 0.036]].map(([x, y]) => new THREE.Vector2(x, y));
-    const head = new THREE.Mesh(new THREE.LatheGeometry(outline, 40), rubber); head.position.y = s * 0.1; g.add(head);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 32), steel); cap.position.y = s * 0.1375; g.add(cap);
-  }
-  g.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
-  return g;
+interface Turn { fingers: THREE.Vector3; palm: THREE.Vector3 }
+/** How the hand sits on a forearm that points along `fore`. */
+function turned(fore: THREE.Vector3, arm: Arm, s: number): Turn {
+  const mirror = (a: V3) => v([a[0] * s, a[1], a[2]]).normalize();
+  if (arm.palm) { const palm = mirror(arm.palm), f = mirror(arm.fingers!); return { palm, fingers: f.addScaledVector(palm, -f.dot(palm)).normalize() }; }
+  fore = fore.clone().normalize();
+  const x = new THREE.Vector3(1, 0, 0);
+  const turn = rad(arm.roll ?? 90);
+  const thumb = arm.thumb ? mirror(arm.thumb) : x.clone().multiplyScalar(s * Math.cos(turn)).addScaledVector(fore.clone().cross(x).normalize(), Math.sin(turn));
+  const fingers = fore.addScaledVector(thumb, -fore.dot(thumb)).normalize();
+  if (arm.bend) fingers.applyAxisAngle(thumb, -s * rad(arm.bend));
+  return { fingers, palm: fingers.clone().cross(thumb).multiplyScalar(s) };
 }
-/** A slanted board to stand on, high at the heels. */
-export function buildWedge(width: number, depth: number, height: number): THREE.Mesh {
-  const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(depth, 0), new THREE.Vector2(0, height)]);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 });
-  g.rotateY(-Math.PI / 2); g.translate(width / 2, 0, 0);
-  const m = new THREE.Mesh(g, plain("#59616c", 0.85)); m.castShadow = m.receiveShadow = true;
-  return m;
+
+const DIRECTIONS = new Set(["up", "fore", "thumb", "thigh", "shin", "toe", "fingers", "palm"]);
+/** Turns one direction into another at an even speed. */
+function swing(a: V3, b: V3, t: number): V3 {
+  const from = v(a).normalize(), to = v(b).normalize();
+  const angle = from.angleTo(to);
+  if (angle < 1e-4) return a;
+  return from.multiplyScalar(Math.sin((1 - t) * angle)).addScaledVector(to, Math.sin(t * angle)).multiplyScalar(1 / Math.sin(angle)).toArray();
 }
+function mix(a: unknown, b: unknown, t: number, key = ""): unknown {
+  if (typeof a === "number") return lerp(a, (b as number) ?? a, t);
+  if (Array.isArray(a) && b) return DIRECTIONS.has(key) ? swing(a as V3, b as V3, t) : a.map((x, i) => lerp(x, (b as V3)[i], t));
+  if (a && b && typeof a === "object") return Object.fromEntries(Object.entries(a).map(([k, x]) => [k, mix(x, (b as Record<string, unknown>)[k], t, k)]));
+  return a;
+}
+/** The pose part of the way between two others. */
+export const between = (a: Pose, b: Pose, t: number): Pose => {
+  const whole = (p: Pose, o: Pose): Pose => ({ ...p, chest: p.chest ?? p.lean, look: p.look ?? p.chest ?? p.lean, turn: p.turn ?? 0, tip: p.tip ?? 0, shrug: p.shrug ?? 0, armR: p.armR ?? (o.armR && p.arm), legR: p.legR ?? (o.legR && p.leg) });
+  return mix(whole(a, b), whole(b, a), t) as Pose;
+};
