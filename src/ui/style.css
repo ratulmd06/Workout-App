@@ -19,7 +19,7 @@ section { margin: 20px 0 28px; }
 .streak li { display: flex; align-items: center; gap: 10px; padding: 4px 0; } .streak .muted { margin: 10px 0 0; font-size: 14px; }
 .mark { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; } .mark.on { background: var(--good); border-color: var(--good); color: var(--ink); }
 .plain li { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); } .plain b { color: var(--accent); min-width: 24px; } .plain span { margin-left: auto; color: var(--muted); white-space: nowrap; }
-.cards button { width: 100%; text-align: left; display: grid; gap: 2px; margin-top: 10px; padding: 14px 16px; } .cards span { font-weight: 400; font-size: 14px; }
+.group { margin-top: 26px; } .cards button { width: 100%; text-align: left; display: grid; gap: 2px; margin-top: 10px; padding: 14px 16px; } .cards span { font-weight: 400; font-size: 14px; }
 .choice { display: flex; gap: 6px; margin: 12px 0; } .choice button { flex: 1; padding: 8px 4px; font-size: 14px; } .choice [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 details { border-bottom: 1px solid var(--line); } summary { padding: 14px 0; font-weight: 600; cursor: pointer; } summary .muted { float: right; font-weight: 400; font-size: 14px; }
 .tabs { position: fixed; inset: auto 0 0; display: flex; justify-content: center; gap: 4px; background: var(--bg); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }

@@ -30,7 +30,7 @@ const SAMPLE: { id: string; title: string; exercises: PlannedExercise[] }[] = [
   { id: "sample-legs-a", title: "Legs A", exercises: [lift("A", "squat", 3, [6, 8], 180, 2), lift("B", "rdl", 3, [8, 10], 120), lift("C", "leg_ext", 3, [12, 15], 60), lift("D", "seat_calf", 4, [12, 15], 45)] },
   { id: "sample-push-b", title: "Push B", exercises: [lift("A", "machine_shoulder", 3, [8, 10], 150, 2), lift("B", "plate_press", 3, [8, 12], 90), lift("C", "cable_fly", 3, [12, 15], 60), lift("D", "rope_ext", 3, [10, 12], 60)] },
 ];
-const SAMPLE_PROGRAM = { name: "Sample Split", rounds: 4, days: ["sample-push-a", "sample-pull-a", "rest", "sample-legs-a", "sample-push-b", "rest", "rest"] };
+const SAMPLE_PROGRAM = { name: "Sample Split", group: "Physique", rounds: 4, days: ["sample-push-a", "sample-pull-a", "rest", "sample-legs-a", "sample-push-b", "rest", "rest"] };
 
 function seed(): Store {
   const store: Store = { workouts: [], sets: [], records: [], people: Object.fromEntries(DEMO_PEOPLE.map((p) => [p.id, { name: p.name, goal: 4 }])) };

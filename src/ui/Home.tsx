@@ -113,7 +113,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
       {menu && (
         <Sheet title="Menu" side onClose={() => setMenu(false)}>
           <ul className="rows">
-            <li><button onClick={close(() => onGo("programs"))}><b>All programs</b></button></li>
+            <li><button onClick={close(() => onGo("programs"))}><b>Structured programs</b></button></li>
             <li><button onClick={close(() => onGo("logs"))}><b>Workout logs</b></button></li>
             <li><button onClick={close(() => onGo("calendar"))}><b>Calendar</b></button></li>
             {prog && next && (

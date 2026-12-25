@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import type { LocalDb } from "../lib/db";
-import { LEVELS, looseRoutines, type OwnProgram, phasesOf, REST, saveProgram } from "../lib/ownPrograms";
+import { GROUPS, LEVELS, looseRoutines, type OwnProgram, phasesOf, REST, saveProgram } from "../lib/ownPrograms";
 
 interface DraftPhase { rounds: string; days: string[] }
 
@@ -9,6 +9,7 @@ export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: str
   const routines = useLiveQuery(() => looseRoutines(db, id), [db, id]);
   const [name, setName] = useState(own.name);
   const [level, setLevel] = useState(own.level ?? "");
+  const [group, setGroup] = useState(own.group ?? "");
   const [about, setAbout] = useState(own.about ?? "");
   const [phases, setPhases] = useState<DraftPhase[]>(phasesOf(own).map((p) => ({ rounds: String(p.rounds), days: p.days })));
   const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: str
     if (ready.some((p) => !p.days.some((d) => d !== REST))) { setError(ready.length > 1 ? "Add at least one workout to each phase" : "Add at least one workout"); return; }
     if (ready.some((p) => !Number.isInteger(p.rounds) || p.rounds < 1 || p.rounds > 52)) { setError("Times through must be 1 to 52"); return; }
     const [first, ...later] = ready;
-    await saveProgram(db, { name: name.trim(), ...(level ? { level } : {}), ...(about.trim() ? { about: about.trim() } : {}), ...first, ...(later.length ? { later } : {}) }, id);
+    await saveProgram(db, { name: name.trim(), ...(level ? { level } : {}), ...(about.trim() ? { about: about.trim() } : {}), ...(group ? { group } : {}), ...first, ...(later.length ? { later } : {}) }, id);
     onClose();
   };
   return (
@@ -31,6 +32,7 @@ export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: str
         <>
           <label>Program name<input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label>Description<input maxLength={200} value={about} onChange={(e) => setAbout(e.target.value)} /></label>
+          <label>Type<select value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Other</option>{GROUPS.map((g) => <option key={g}>{g}</option>)}</select></label>
           <label>Level<select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">Not set</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></label>
           {phases.map(({ rounds, days }, at) => {
             const setDays = (next: string[]) => change(at, { days: next });

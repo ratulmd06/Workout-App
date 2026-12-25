@@ -177,10 +177,11 @@ test("builds a private program and starts it", async ({ page }) => {
     await page.getByRole("button", { name: "Save workout" }).click();
   }
   await page.getByRole("button", { name: "‹ Workout" }).click();
-  await menu(page, "All programs");
+  await menu(page, "Structured programs");
   await page.getByRole("button", { name: "Build a Program" }).click();
   await page.getByLabel("Program name").fill("My Block");
   await page.getByLabel("Level").selectOption("Intermediate");
+  await page.getByLabel("Type").selectOption("Performance");
   await page.getByLabel("Description").fill("One long line about what this program is for, so it has to wrap on a phone.");
   await page.getByLabel("Times through").fill("4");
   await page.getByRole("button", { name: "Add workout day" }).click();
@@ -189,7 +190,8 @@ test("builds a private program and starts it", async ({ page }) => {
   await page.getByLabel("Day 3", { exact: true }).selectOption({ label: "Day Two" });
   await fits(page);
   await page.getByRole("button", { name: "Save program" }).click();
-  await page.getByRole("button", { name: /^My Block.*Intermediate/ }).click();
+  await expect(page.getByRole("region", { name: "Show Prep" })).toContainText("No programs yet.");
+  await page.getByRole("region", { name: "Performance" }).getByRole("button", { name: /^My Block.*Intermediate/ }).click();
   await expect(page.getByText("Intermediate", { exact: true })).toBeVisible();
   await expect(page.getByText(/^One long line/)).toBeVisible();
   await fits(page);
@@ -216,7 +218,7 @@ test("looks at a later phase without leaving the current one", async ({ page }) 
   await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(two)) });
   await expect(page.getByText("Brought back 3 entries")).toBeVisible();
   await tab(page, "Workout");
-  await menu(page, "All programs");
+  await menu(page, "Structured programs");
   await page.getByRole("button", { name: /^Two Phases/ }).click();
   await page.getByRole("button", { name: "Start program" }).click();
   await page.getByRole("button", { name: "Two Phases › Phase 1" }).click();
@@ -271,7 +273,7 @@ test("a program's own workout is kept out of Workout Builder and edited in the p
   await expect(page.getByText("Push A")).toBeVisible();
   await expect(page.getByText("Heavy Day")).toHaveCount(0);
   await page.getByRole("button", { name: "‹ Workout" }).click();
-  await menu(page, "All programs");
+  await menu(page, "Structured programs");
   await page.getByRole("button", { name: /^My Split/ }).click();
   await page.getByRole("button", { name: /Heavy Day/ }).first().click();
   await expect(page.getByText("Reps: 10 8 6")).toBeVisible();

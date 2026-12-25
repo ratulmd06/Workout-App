@@ -7,8 +7,9 @@ import { all, type Rec, remove, save } from "./records";
 /** `moved` holds every day in the order they were dragged into. Without it, `days` repeats `rounds` times. */
 export interface OwnPhase { rounds: number; days: string[]; moved?: string[] }
 /** The first phase is `rounds` and `days`; any others follow in `later`. */
+export const GROUPS = ["Physique", "Performance", "Show Prep"];
 export const LEVELS = ["Beginner", "Intermediate", "Advanced"];
-export interface OwnProgram extends OwnPhase { name: string; level?: string; about?: string; later?: OwnPhase[] }
+export interface OwnProgram extends OwnPhase { name: string; level?: string; about?: string; /** One of GROUPS. Without it, the program is listed under Other. */ group?: string; later?: OwnPhase[] }
 export const phasesOf = (p: OwnProgram): OwnPhase[] => [{ rounds: p.rounds, days: p.days, ...(p.moved ? { moved: p.moved } : {}) }, ...(p.later ?? [])];
 export const REST = "rest";
 const PREFIX = "program:";
@@ -54,7 +55,8 @@ export async function reorder(db: LocalDb, id: string, source: number, moved?: s
     const order = i === source ? moved : old;
     return { rounds, days, ...(order ? { moved: order } : {}) };
   });
-  await saveProgram(db, { name: own.name, ...(own.level ? { level: own.level } : {}), ...(own.about ? { about: own.about } : {}), ...first, ...(later.length ? { later } : {}) }, id);
+  const { name, level, about, group } = own;
+  await saveProgram(db, { name, ...(level ? { level } : {}), ...(about ? { about } : {}), ...(group ? { group } : {}), ...first, ...(later.length ? { later } : {}) }, id);
 }
 
 /** Names of the programs that would lose a workout if this one were deleted. */
