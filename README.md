@@ -14,7 +14,7 @@ A training log for exactly two people. Each has a private account. The only thin
 - **A picture for everything.** Programs, workouts and exercises show a still of the same 3D figure that is in the animations, with a glow and a badge in the color of the level. `tools/pictures` draws them.
 - **A dashboard** with the active program, body weight, habits, personal records, sets per muscle, lifetime stats and medals. Drag the parts into your own order or switch them off.
 - **Offline first.** Every value is saved on the phone as it is typed and synced when there is a connection.
-- **Two copies of everything.** Logs live on the phone and in the database, including a workout still in progress. You can also download a backup file and bring it back.
+- **Two copies of everything.** Logs live on the phone and in the database, including a workout still in progress. You can also download a backup file and bring it back. The database also keeps the old version of anything that changes, and deleted entries can be brought back from the app.
 - **A rest timer that keeps time.** It stores when the rest ends, so locking the phone doesn't stop it. It beeps while the app is open, but can't alert you while it is closed.
 - **Private by database rule.** Row-level security limits every row to its owner. A third account can't be created.
 - **A shared streak.** Each person can see whether the other hit the goal each week, and nothing else about their training.

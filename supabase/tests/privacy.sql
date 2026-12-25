@@ -82,9 +82,32 @@ set request.jwt.claim.sub = :a;
 update workouts set title = 'late', updated_at = now() - interval '1 hour' where id = 'a0000000-0000-4000-8000-000000000001';
 select pg_temp.must_be((select title = 'Pull' from workouts where id = 'a0000000-0000-4000-8000-000000000001'), 'a late older edit is ignored');
 
+-- Old versions: kept on a change or a delete, private, and out of the app's reach.
+select pg_temp.must_be((select count(*) = 0 from history), 'an ignored edit leaves no old version');
+update workouts set updated_at = now() + interval '1 minute' where id = 'a0000000-0000-4000-8000-000000000001';
+select pg_temp.must_be((select count(*) = 0 from history), 'sending the same row again leaves no old version');
+update workouts set title = 'Oops', updated_at = now() + interval '2 minutes' where id = 'a0000000-0000-4000-8000-000000000001';
+update sets set deleted = true, updated_at = now() + interval '2 minutes' where id = 'a1000000-0000-4000-8000-000000000001';
+update records set data = '{"value":9}', updated_at = now() + interval '2 minutes' where id = 'setting:body';
+select pg_temp.must_be((select count(*) = 3 from history), 'one old version for each change');
+select pg_temp.must_be((select old_row ->> 'title' = 'Pull' from history where source = 'workouts'), 'the old title can be read back');
+select pg_temp.must_be((select (old_row ->> 'weight')::numeric = 100 and not (old_row ->> 'deleted')::boolean from history where source = 'sets'), 'a deleted set can be read back');
+insert into records (id, kind, data, updated_at) values ('setting:openWorkout', 'setting', '{"value":1}', now());
+update records set data = '{"value":2}', updated_at = now() + interval '1 minute' where id = 'setting:openWorkout';
+select pg_temp.must_be((select count(*) = 3 from history), 'an open workout leaves no old versions');
+select pg_temp.must_fail('delete from history', 'erasing old versions');
+select pg_temp.must_fail($$update history set old_row = '{}'$$, 'changing old versions');
+select pg_temp.must_fail($$insert into history (user_id, source, row_id, old_row) values ('aaaaaaaa-0000-4000-8000-000000000001', 'sets', 'x', '{}')$$, 'making up old versions');
+set request.jwt.claim.sub = :b;
+select pg_temp.must_be((select count(*) = 0 from history), 'B sees no old versions of A');
+reset role;
+delete from auth.users where id = :a;
+select pg_temp.must_be((select count(*) >= 7 from history where user_id = :a), 'old versions outlive a deleted account');
+
 -- Signed out: nothing.
 set role anon;
 set request.jwt.claim.sub = '';
 select pg_temp.must_fail('select * from public.workouts', 'reading while signed out');
 select pg_temp.must_fail('select * from public.records', 'reading food while signed out');
 select pg_temp.must_fail('select * from public.shared_weeks()', 'reading the streak while signed out');
+select pg_temp.must_fail('select * from public.history', 'reading old versions while signed out');

@@ -83,7 +83,7 @@ test("adds an exercise and deletes a workout from the logs", async ({ page }) =>
   await expect(rows).toHaveCount(20);
   await rows.first().locator("summary").click();
   await rows.first().getByRole("button", { name: "Delete workout" }).click();
-  await rows.first().getByRole("button", { name: "Delete for good" }).click();
+  await rows.first().getByRole("button", { name: "Delete it" }).click();
   await expect(rows).toHaveCount(19);
 });
 
@@ -444,4 +444,22 @@ test("asks for a backup file once a month", async ({ page }) => {
   await reminder.getByRole("button", { name: "Download" }).click();
   await file;
   await expect(reminder).toHaveCount(0);
+});
+
+test("brings a deleted workout back with its sets", async ({ page }) => {
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
+  const first = page.locator("details").first();
+  await first.locator("summary").click();
+  const sets = await first.locator("ol").innerText();
+  await first.getByRole("button", { name: "Delete workout" }).click();
+  await first.getByRole("button", { name: "Delete it" }).click();
+  await tab(page, "More");
+  await page.getByRole("button", { name: /^Recently Deleted/ }).click();
+  await fits(page);
+  await page.getByRole("button", { name: /^Bring back/ }).click();
+  await expect(page.getByText("Nothing is deleted.")).toBeVisible();
+  await tab(page, "Workout");
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
+  await first.locator("summary").click();
+  await expect(first.locator("ol")).toHaveText(sets.replace(/\n+/g, ""), { useInnerText: false });
 });

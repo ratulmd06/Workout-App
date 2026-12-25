@@ -11,6 +11,7 @@ import { unsent } from "../lib/sync";
 import { Ask, Choice, download, Icon, nice } from "./bits";
 import { Profile } from "./Profile";
 import { Medals, useFacts } from "./Progress";
+import { RecentlyDeleted } from "./RecentlyDeleted";
 
 /** Saves a backup file and remembers the day, for the monthly reminder. */
 export async function saveBackup(db: LocalDb) {
@@ -28,12 +29,12 @@ export function You({ db, cloud, onSync, onSignOut }: { db: LocalDb; cloud: Clou
     waiting: await unsent(db),
   }), [db]);
   const [fileNote, setFileNote] = useState("");
-  const [page, setPage] = useState<"medals" | "profile" | null>(null);
+  const [page, setPage] = useState<"medals" | "profile" | "deleted" | null>(null);
   const [leaving, setLeaving] = useState(false);
   const stats = useFacts(db);
   if (!data) return null;
   const go = (to: typeof page) => { setPage(to); window.scrollTo(0, 0); };
-  if (page) return <><button className="link back" onClick={() => go(null)}>‹ More</button>{page === "medals" ? <Medals db={db} /> : <Profile me={data.me} cloud={cloud} onSync={onSync} />}</>;
+  if (page) return <><button className="link back" onClick={() => go(null)}>‹ More</button>{page === "medals" ? <Medals db={db} /> : page === "deleted" ? <RecentlyDeleted db={db} /> : <Profile me={data.me} cloud={cloud} onSync={onSync} />}</>;
   const { me, unit, sound, lastBackup, lastSync, waiting } = data;
   const restore = async (file: File | undefined) => {
     if (!file) return;
@@ -62,6 +63,7 @@ export function You({ db, cloud, onSync, onSignOut }: { db: LocalDb; cloud: Clou
         <li><button onClick={() => void saveBackup(db)}><Icon name="save" /><span className="about"><b>Download a backup</b><small>{lastBackup ? `Last file ${nice(lastBackup, { month: "short", day: "numeric", year: "numeric" })}` : "One file with everything you've logged"}. Keep it private</small></span></button></li>
         <li><label className="file"><Icon name="load" /><span className="about"><b>Bring back a backup</b><small>Adds what's missing. Newer entries stay</small></span>
           <input type="file" aria-label="Bring back a backup" accept="application/json,.json" onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ""; }} /></label></li>
+        <li><button onClick={() => go("deleted")}><Icon name="bin" /><span className="about"><b>Recently Deleted</b><small>Bring back something you deleted</small></span><Icon name="next" /></button></li>
       </Group>
       {fileNote && <p role="status" className="muted">{fileNote}</p>}
       <Group title="Account">

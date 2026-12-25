@@ -10,7 +10,7 @@ import { deleteWorkout } from "../lib/session";
 function DeleteWorkout({ db, id }: { db: LocalDb; id: string }) {
   const [sure, setSure] = useState(false);
   return sure
-    ? <div className="split"><button className="danger" onClick={() => deleteWorkout(db, id)}>Delete for good</button><button onClick={() => setSure(false)}>Keep it</button></div>
+    ? <div className="split"><button className="danger" onClick={() => deleteWorkout(db, id)}>Delete it</button><button onClick={() => setSure(false)}>Keep it</button></div>
     : <button className="link danger" onClick={() => setSure(true)}>Delete workout</button>;
 }
 

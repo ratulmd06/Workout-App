@@ -16,6 +16,7 @@ import { endPlan, nextUp, startPlan } from "./plan";
 import { moveSeries } from "./series";
 import { changeToday, forToday } from "./today";
 import { sync, unsent } from "./sync";
+import { bringBack, recentlyDeleted } from "./deleted";
 
 class FakeCloud implements Cloud {
   readonly demo = true;
@@ -426,4 +427,25 @@ describe("changes for today", () => {
     expect(await setting(db, "plan", "none")).toBeNull();
     expect(await db.workouts.filter((w) => !w.deleted && w.finished_at !== null).count()).toBe(1);
   });
+});
+
+it("brings back what was deleted, on every phone", async () => {
+  const cloud = new FakeCloud(), other = new LocalDb(`other-${crypto.randomUUID()}`);
+  const id = await startWorkout(db, day, null, "lb");
+  const first = (await db.sets.where("workout_id").equals(id).sortBy("position"))[0];
+  await tickSet(db, first.id, 8, 100);
+  await finishWorkout(db, id);
+  const own = await save(db, "routine", { title: "Mine", exercises: day.exercises });
+  await sync(db, cloud);
+  await deleteWorkout(db, id);
+  await remove(db, own);
+  await sync(db, cloud);
+  await sync(other, cloud);
+  expect((await recentlyDeleted(other)).map((x) => x.name).sort()).toEqual(["Mine", day.title].sort());
+  for (const x of await recentlyDeleted(other)) await bringBack(other, x);
+  await sync(other, cloud);
+  await sync(db, cloud);
+  expect(await recentlyDeleted(db)).toEqual([]);
+  expect(await db.sets.get(first.id)).toMatchObject({ deleted: false, weight: 100, reps: 8 });
+  expect((await db.records.get(detailsId(id)))!.deleted).toBe(false);
 });
