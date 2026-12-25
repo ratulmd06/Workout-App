@@ -33,7 +33,7 @@ export interface Phase {
   days: Day[];
 }
 /** Made from a person's own workouts, see lib/ownPrograms.ts. The app ships with no programs of its own. */
-export interface Program { id: string; name: string; phases: Phase[] }
+export interface Program { id: string; name: string; level?: string; phases: Phase[] }
 
 let mine: Program[] = [];
 /** The signed-in person's programs. */

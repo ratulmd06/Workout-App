@@ -179,6 +179,7 @@ test("builds a private program and starts it", async ({ page }) => {
   await menu(page, "All programs");
   await page.getByRole("button", { name: "Build a Program" }).click();
   await page.getByLabel("Program name").fill("My Block");
+  await page.getByLabel("Level").selectOption("Intermediate");
   await page.getByLabel("Times through").fill("4");
   await page.getByRole("button", { name: "Add workout day" }).click();
   await page.getByRole("button", { name: "Add rest day" }).click();
@@ -186,7 +187,8 @@ test("builds a private program and starts it", async ({ page }) => {
   await page.getByLabel("Day 3", { exact: true }).selectOption({ label: "Day Two" });
   await fits(page);
   await page.getByRole("button", { name: "Save program" }).click();
-  await page.getByRole("button", { name: /^My Block/ }).click();
+  await page.getByRole("button", { name: /^My Block.*Intermediate/ }).click();
+  await expect(page.getByText("Intermediate", { exact: true })).toBeVisible();
   await fits(page);
   await page.getByRole("button", { name: "Start program" }).click();
   await expect(page.getByRole("heading", { name: "Day One" })).toBeVisible();

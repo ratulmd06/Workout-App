@@ -26,7 +26,7 @@ export function Programs({ db, onOpen }: { db: LocalDb; onOpen: (id: string) => 
           const full = program(p.id);
           const weeks = full?.phases.at(-1)!.weeks[1];
           return <li key={p.id}><button onClick={() => { if (full) onOpen(p.id); else setEditing({ id: p.id, own: p }); }}>
-            <b>{p.name}</b><span className="muted">{full ? `${weeks} ${weeks === 1 ? "week" : "weeks"}` : "No workouts left"}{data.plan?.programId === p.id && ". Your current program"}</span></button></li>;
+            <b>{p.name}</b><span className="muted">{p.level && `${p.level} • `}{full ? `${weeks} ${weeks === 1 ? "week" : "weeks"}` : "No workouts left"}{data.plan?.programId === p.id && ". Your current program"}</span></button></li>;
         })}
       </ul>
     </section>

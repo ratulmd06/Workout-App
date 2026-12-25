@@ -7,7 +7,8 @@ import { all, type Rec, remove, save } from "./records";
 /** `moved` holds every day in the order they were dragged into. Without it, `days` repeats `rounds` times. */
 export interface OwnPhase { rounds: number; days: string[]; moved?: string[] }
 /** The first phase is `rounds` and `days`; any others follow in `later`. */
-export interface OwnProgram extends OwnPhase { name: string; later?: OwnPhase[] }
+export const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+export interface OwnProgram extends OwnPhase { name: string; level?: string; later?: OwnPhase[] }
 export const phasesOf = (p: OwnProgram): OwnPhase[] => [{ rounds: p.rounds, days: p.days, ...(p.moved ? { moved: p.moved } : {}) }, ...(p.later ?? [])];
 export const REST = "rest";
 const PREFIX = "program:";
@@ -42,7 +43,7 @@ export function toProgram(id: string, own: OwnProgram, routines: Rec<"routine">[
     const first = (phases.at(-1)?.weeks[1] ?? 0) + 1;
     phases.push({ source, moved: Boolean(moved), name: `Phase ${phases.length + 1}`, weeks: [first, first + Math.ceil(schedule.length / 7) - 1], schedule, days: used });
   }
-  return phases.length ? { id, name: own.name, phases } : null;
+  return phases.length ? { id, name: own.name, level: own.level, phases } : null;
 }
 
 /** Keeps a new order for a phase, or goes back to the written one. */
@@ -53,7 +54,7 @@ export async function reorder(db: LocalDb, id: string, source: number, moved?: s
     const order = i === source ? moved : old;
     return { rounds, days, ...(order ? { moved: order } : {}) };
   });
-  await saveProgram(db, { name: own.name, ...first, ...(later.length ? { later } : {}) }, id);
+  await saveProgram(db, { name: own.name, ...(own.level ? { level: own.level } : {}), ...first, ...(later.length ? { later } : {}) }, id);
 }
 
 /** Names of the programs that would lose a workout if this one were deleted. */

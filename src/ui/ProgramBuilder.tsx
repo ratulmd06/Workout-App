@@ -1,13 +1,14 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import type { LocalDb } from "../lib/db";
-import { looseRoutines, type OwnProgram, phasesOf, REST, saveProgram } from "../lib/ownPrograms";
+import { LEVELS, looseRoutines, type OwnProgram, phasesOf, REST, saveProgram } from "../lib/ownPrograms";
 
 interface DraftPhase { rounds: string; days: string[] }
 
 export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: string; own: OwnProgram; onClose: () => void }) {
   const routines = useLiveQuery(() => looseRoutines(db, id), [db, id]);
   const [name, setName] = useState(own.name);
+  const [level, setLevel] = useState(own.level ?? "");
   const [phases, setPhases] = useState<DraftPhase[]>(phasesOf(own).map((p) => ({ rounds: String(p.rounds), days: p.days })));
   const [error, setError] = useState("");
   if (!routines) return null;
@@ -18,7 +19,7 @@ export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: str
     if (ready.some((p) => !p.days.some((d) => d !== REST))) { setError(ready.length > 1 ? "Add at least one workout to each phase" : "Add at least one workout"); return; }
     if (ready.some((p) => !Number.isInteger(p.rounds) || p.rounds < 1 || p.rounds > 52)) { setError("Times through must be 1 to 52"); return; }
     const [first, ...later] = ready;
-    await saveProgram(db, { name: name.trim(), ...first, ...(later.length ? { later } : {}) }, id);
+    await saveProgram(db, { name: name.trim(), ...(level ? { level } : {}), ...first, ...(later.length ? { later } : {}) }, id);
     onClose();
   };
   return (
@@ -28,6 +29,7 @@ export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: str
       {routines.length === 0 ? <p className="muted">Make the workouts first in Workout Builder. Then put them in order here.</p> : (
         <>
           <label>Program name<input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label>Level<select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">Not set</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></label>
           {phases.map(({ rounds, days }, at) => {
             const setDays = (next: string[]) => change(at, { days: next });
             const move = (i: number, by: number) => {
