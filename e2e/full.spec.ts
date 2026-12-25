@@ -202,6 +202,34 @@ test("builds a private program and starts it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Day Two" })).toBeVisible();
 });
 
+test("looks at a later phase without leaving the current one", async ({ page }) => {
+  const base = { day: null, deleted: false, updated_at: "2026-12-01T00:00:00.000Z" };
+  const routine = (id: string, title: string) => ({ ...base, id, kind: "routine", data: { title, program: "program:two", exercises: [{ series: "A", exerciseId: "row", sets: [{ type: "WRK", reps: [8, 8], rest: 60 }] }] } });
+  const two = { workouts: [], sets: [], records: [routine("w1", "Early Day"), routine("w2", "Later Day"),
+    { ...base, id: "program:two", kind: "setting", data: { value: { name: "Two Phases", rounds: 2, days: ["w1", "rest"], later: [{ rounds: 2, days: ["w2", "rest"] }] } } }] };
+  await tab(page, "More");
+  await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(two)) });
+  await expect(page.getByText("Brought back 3 entries")).toBeVisible();
+  await tab(page, "Workout");
+  await menu(page, "All programs");
+  await page.getByRole("button", { name: /^Two Phases/ }).click();
+  await page.getByRole("button", { name: "Start program" }).click();
+  await page.getByRole("button", { name: "Two Phases › Phase 1" }).click();
+  await page.getByRole("button", { name: "Phase 1 ›" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Phase 2/ }).click();
+  await expect(page.locator(".days li").first()).toContainText("Later Day");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await fits(page);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("button", { name: "Two Phases › Phase 1" })).toBeVisible();
+  await page.getByRole("button", { name: "Two Phases › Phase 1" }).click();
+  await page.getByRole("button", { name: "Phase 1 ›" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Phase 2/ }).click();
+  await page.getByRole("button", { name: "Switch to Phase 2" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Switch", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Start Day/ })).toBeVisible();
+});
+
 test("a damaged backup entry is skipped and every tab still opens", async ({ page }) => {
   await tab(page, "More");
   const bad = { workouts: [], sets: [], records: [{ id: "z", kind: "weigh", day: "2026-12-24", updated_at: new Date().toISOString() }] };

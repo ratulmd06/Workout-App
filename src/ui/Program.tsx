@@ -54,7 +54,7 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
     else { await startPlan(db, prog, phase); onStarted(); }
   };
   const current = next && !next.done && next.phase === phase;
-  const pick = (p: Phase) => { setSheet(null); if (p !== phase) { if (next) setSwitchTo(p); else setPhaseAt(prog.phases.indexOf(p)); } };
+  const pick = (p: Phase) => { setSheet(null); setPhaseAt(prog.phases.indexOf(p)); };
   const cycle = shown.slice(0, phase.moved ? 7 : cycleLength(phase.schedule));
   const equipment = [...new Set(phase.days.flatMap((d) => dayFacts(d).equipment))];
   return (
@@ -84,8 +84,11 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
           </div>
         </section>
       )}
-      {(!next || next.done || current) && <div className="dock">
-        <button className="primary" disabled={Boolean(current && !next.day.exercises.length)} onClick={start}>{current ? `Start Day ${next.number}` : next?.done ? "Start again" : "Start program"}</button></div>}
+      <div className="dock">
+        {!next || next.done || current
+          ? <button className="primary" disabled={Boolean(current && !next.day.exercises.length)} onClick={start}>{current ? `Start Day ${next.number}` : next?.done ? "Start again" : "Start program"}</button>
+          : <button className="wide" onClick={() => setSwitchTo(phase)}>Switch to {phase.name}</button>}
+      </div>
       {sheet === "phase" && (
         <Sheet title="Phase" onClose={() => setSheet(null)}>
           <ul className="rows">{prog.phases.map((p) => <li key={p.name}><button aria-pressed={p === phase} onClick={() => pick(p)}><b>{p.name}</b><span>{weeksText(p)}{next?.phase === p && " · Current"}</span></button></li>)}</ul>
