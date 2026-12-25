@@ -27,6 +27,7 @@ const PAGES: [View, string, string][] = [
 export function WorkoutTab({ db }: { db: LocalDb }) {
   const [view, setView] = useState<View>("home");
   const [programId, setProgramId] = useState("");
+  const [type, setType] = useState<string | null>(null);
   const [from, setFrom] = useState<View>("home");
   const [day, setDay] = useState<ProgramDay | null>(null);
   const go = (next: View) => { setView(next); window.scrollTo(0, 0); };
@@ -42,7 +43,7 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
   return (
     <>
       <button className="link back" onClick={home}>‹ Workout</button>
-      {view === "programs" && <Programs db={db} onOpen={openProgram} />}
+      {view === "programs" && <Programs db={db} type={type} onType={setType} onOpen={openProgram} />}
       {view === "logs" && <History db={db} />}
       {view === "library" && <Library db={db} />}
       {view === "builder" && <Mine db={db} />}

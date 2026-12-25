@@ -11,53 +11,6 @@ const menu = async (page: Page, name: string) => { await page.getByRole("button"
 /** Nothing may stick out of a phone screen. */
 const fits = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-test("logs food, edits it, saves a meal and removes it", async ({ page }) => {
-  await tab(page, "Nutrition");
-  await expect(page.getByText(/of 2[\d,]+$/)).toBeVisible();
-  await page.getByRole("button", { name: "Search Food" }).click();
-  await page.getByLabel("Food or barcode number").fill("egg");
-  await page.getByRole("button", { name: /^Egg 1 large/ }).click();
-  await page.getByLabel(/Servings of/).fill("3");
-  await expect(page.getByText(/^216 calories/)).toBeVisible();
-  await page.getByRole("button", { name: "Log food" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("216");
-
-  await page.getByRole("button", { name: "Search Food" }).click();
-  await page.getByRole("button", { name: "Quick Cals" }).click();
-  await page.getByLabel("Protein (g)").fill("30");
-  await page.getByLabel("Fat (g)").fill("10");
-  await page.getByRole("button", { name: "Log food" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("426");
-
-  await page.getByRole("button", { name: /as a meal/ }).click();
-  await page.getByLabel("Meal name").fill("Breakfast");
-  await page.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("button", { name: /^Egg 3 ×/ }).click();
-  await page.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("210");
-  await page.getByRole("button", { name: "Search Food" }).click();
-  await page.getByRole("button", { name: "Saved" }).click();
-  await page.getByRole("button", { name: /^Breakfast/ }).click();
-  await page.getByRole("button", { name: "Log food" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Calories" })).toContainText("636");
-  await fits(page);
-});
-
-test("packaged food search reads Open Food Facts and survives it being down", async ({ page }) => {
-  let up = true;
-  await page.route("https://world.openfoodfacts.org/**", (route) => up
-    ? route.fulfill({ json: { products: [{ product_name: "Oat Bar", brands: "Acme", nutriments: { "energy-kcal_100g": 400, proteins_100g: 10, carbohydrates_100g: 60, fat_100g: "12" } }, { brands: "No name" }] } })
-    : route.abort());
-  await tab(page, "Nutrition");
-  await page.getByRole("button", { name: "Search Food" }).click();
-  await page.getByLabel("Food or barcode number").fill("oat bar");
-  await page.getByRole("button", { name: "Packaged" }).click();
-  await expect(page.getByRole("button", { name: /Oat Bar \(Acme\)/ })).toBeVisible();
-  up = false;
-  await page.getByRole("button", { name: "Packaged" }).click();
-  await expect(page.getByText(/Couldn't reach Open Food Facts/)).toBeVisible();
-});
-
 test("weighs in, and the dashboard shows it", async ({ page }) => {
   await tab(page, "Dashboard");
   await page.getByRole("button", { name: "Weigh In", exact: true }).click();
@@ -130,7 +83,7 @@ test("adds an exercise and deletes a workout from the logs", async ({ page }) =>
   await expect(rows).toHaveCount(19);
 });
 
-test("changes name, goal, units and targets, and shows medals", async ({ page }) => {
+test("changes name, goal and units, and shows medals", async ({ page }) => {
   await tab(page, "More");
   await page.getByLabel("Name your partner sees").fill("Ali");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -138,20 +91,12 @@ test("changes name, goal, units and targets, and shows medals", async ({ page })
   await page.getByRole("group", { name: "Workouts a week" }).getByRole("button", { name: "3" }).click();
   await expect(page.getByText(/Goal saved/)).toBeVisible();
   await page.getByRole("button", { name: "Kilograms" }).click();
-  await expect(page.getByLabel("Height (cm)")).toHaveValue("180");
-  await page.getByText("Set custom macros").click();
-  await page.getByLabel("Protein (g)").fill("200");
-  await page.getByLabel("Carbs (g)").fill("200");
-  await page.getByLabel("Fat (g)").fill("70");
-  await page.getByRole("button", { name: "Use 2,230 calories" }).click();
   const file = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download a backup" }).click();
   expect((await file).suggestedFilename()).toMatch(/^workout-backup-.*\.json$/);
   await fits(page);
   await page.getByRole("button", { name: /Achievements/ }).click();
   await expect(page.getByText(/Earned, 25 XP/)).toBeVisible();
-  await tab(page, "Nutrition");
-  await expect(page.getByText("of 2230")).toBeVisible();
   await tab(page, "Workout");
   await expect(page.getByText("You: 0 of 3 workouts")).toBeVisible();
 });
@@ -193,8 +138,13 @@ test("builds a private program and starts it", async ({ page }) => {
   await page.getByLabel("Day 3", { exact: true }).selectOption({ label: "Day Two" });
   await fits(page);
   await page.getByRole("button", { name: "Save program" }).click();
-  await expect(page.getByRole("region", { name: "Show Prep" })).toContainText("No programs yet.");
-  await page.getByRole("region", { name: "Performance" }).getByRole("button", { name: /^My Block.*Intermediate/ }).click();
+  await expect(page.getByRole("button", { name: /^My Block/ })).toBeVisible();
+  const types = page.getByRole("group", { name: "Type" });
+  await types.getByRole("button", { name: "Show Prep" }).click();
+  await expect(page.getByText("No programs yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^My Block/ })).toHaveCount(0);
+  await types.getByRole("button", { name: "Performance" }).click();
+  await page.getByRole("button", { name: /^My Block.*Intermediate/ }).click();
   await expect(page.getByText("Intermediate", { exact: true })).toBeVisible();
   await expect(page.getByText(/^One long line/)).toBeVisible();
   await fits(page);
@@ -222,6 +172,7 @@ test("looks at a later phase without leaving the current one", async ({ page }) 
   await expect(page.getByText("Brought back 3 entries")).toBeVisible();
   await tab(page, "Workout");
   await menu(page, "Structured programs");
+  await page.getByRole("button", { name: "Other", exact: true }).click();
   await page.getByRole("button", { name: /^Two Phases/ }).click();
   await page.getByRole("button", { name: "Start program" }).click();
   await page.getByRole("button", { name: "Two Phases › Phase 1" }).click();
@@ -245,7 +196,7 @@ test("a damaged backup entry is skipped and every tab still opens", async ({ pag
   const bad = { workouts: [], sets: [], records: [{ id: "z", kind: "weigh", day: "2026-12-24", updated_at: new Date().toISOString() }] };
   await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bad)) });
   await expect(page.getByText("Nothing was missing. Skipped 1 damaged")).toBeVisible();
-  for (const name of ["Dashboard", "Nutrition", "Workout", "More"]) { await tab(page, name); await expect(page.getByRole("heading").first()).toBeVisible(); }
+  for (const name of ["Dashboard", "Workout", "More"]) { await tab(page, name); await expect(page.getByRole("heading").first()).toBeVisible(); }
 });
 
 test("a plan from a removed program leaves the app working and the logs whole", async ({ page }) => {
@@ -277,6 +228,7 @@ test("a program's own workout is kept out of Workout Builder and edited in the p
   await expect(page.getByText("Heavy Day")).toHaveCount(0);
   await page.getByRole("button", { name: "‹ Workout" }).click();
   await menu(page, "Structured programs");
+  await page.getByRole("button", { name: "Other", exact: true }).click();
   await page.getByRole("button", { name: /^My Split/ }).click();
   await page.getByRole("button", { name: /Heavy Day/ }).first().click();
   await expect(page.getByText("Reps: 10 8 6")).toBeVisible();

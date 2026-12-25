@@ -20,13 +20,12 @@ export function useFacts(db: LocalDb) {
     const workouts = await db.workouts.filter((w) => w.finished_at !== null && !w.deleted).toArray();
     const live = new Set(workouts.map((w) => w.id));
     const sets = await db.sets.filter((s) => s.done_at !== null && !s.deleted && live.has(s.workout_id)).toArray();
-    const foods = (await all(db, "food")).map((f) => f.day!);
     const weighs = (await all(db, "weigh")).sort((a, b) => a.data.at.localeCompare(b.data.at));
     const me = await db.get<Me>("me", { name: "", goal: 4 });
     const programs = (await setting<string[]>(db, "finishedPrograms", [])).length;
     const routines = (await all(db, "routine")).length;
-    return { workouts, sets, foods, weighs, unit: await setting<Unit>(db, "unit", "lb"),
-      facts: facts(workouts, sets, foods, weighs.map((w) => w.day!), me.goal, programs, routines) };
+    return { workouts, sets, weighs, unit: await setting<Unit>(db, "unit", "lb"),
+      facts: facts(workouts, sets, weighs.map((w) => w.day!), me.goal, programs, routines) };
   }, [db]);
 }
 
@@ -37,7 +36,7 @@ function Overview({ db }: { db: LocalDb }) {
   const [lift, setLift] = useState("");
   const today = localDate();
   if (!data) return null;
-  const { workouts, sets, foods, weighs, unit, facts: f } = data;
+  const { workouts, sets, weighs, unit, facts: f } = data;
   const from = range === "all" ? "" : addDays(today, -Number(range));
   const shown = weighs.filter((w) => w.day! >= from);
   const w = (r: Rec<"weigh">) => show(r.data.weight, r.data.unit, unit);
@@ -68,7 +67,6 @@ function Overview({ db }: { db: LocalDb }) {
       <section>
         <h1>Habits</h1>
         <Dots name="Workouts Completed" days={workouts.map((x) => x.local_date)} today={today} />
-        <Dots name="Food Logged" days={foods} today={today} />
         <Dots name="Weigh-Ins" days={weighs.map((r) => r.day!)} today={today} />
       </section>
       <section>
@@ -88,7 +86,6 @@ function Overview({ db }: { db: LocalDb }) {
           <div><dt>Total Volume, {unit}</dt><dd>{Math.round(show(f.volumeLb, "lb", unit)).toLocaleString()}</dd></div>
           <div><dt>Time Trained, hours</dt><dd>{Math.round(f.seconds / 360) / 10}</dd></div>
           <div><dt>Avg Workouts a week, last 30 days</dt><dd>{Math.round((month.length / 30) * 70) / 10}</dd></div>
-          <div><dt>Days with Food Logged</dt><dd>{f.foodDays}</dd></div>
           <div><dt>Programs Completed</dt><dd>{f.programs}</dd></div>
         </dl>
       </section>

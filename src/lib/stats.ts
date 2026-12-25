@@ -3,8 +3,8 @@ import { addDays, weekStart } from "./dates";
 import { best, type Lift, toUnit, type Unit, volume } from "./metrics";
 
 export interface Facts {
-  workouts: number; volumeLb: number; seconds: number; foodDays: number; weighDays: number;
-  bestFoodRun: number; bestGoalRun: number; earlyWorkouts: number; lateWorkouts: number; programs: number; routines: number; records: number;
+  workouts: number; volumeLb: number; seconds: number; weighDays: number;
+  bestGoalRun: number; earlyWorkouts: number; lateWorkouts: number; programs: number; routines: number; records: number;
 }
 
 /** Longest run of days (or weeks, with step 7) in a row. */
@@ -20,18 +20,9 @@ export function longestRun(days: Iterable<string>, step = 1): number {
   return longest;
 }
 
-/** Days in a row up to today. Today only counts once it is done. */
-export function currentRun(days: Iterable<string>, today: string): number {
-  const set = new Set(days);
-  let d = set.has(today) ? today : addDays(today, -1);
-  let n = 0;
-  while (set.has(d)) { n += 1; d = addDays(d, -1); }
-  return n;
-}
-
 export const toLift = (s: SetRow): Lift => ({ weight: s.weight!, reps: s.reps!, unit: s.unit });
 
-export function facts(workouts: WorkoutRow[], sets: SetRow[], foodDays: string[], weighDays: string[], goal: number, programs: number, routines: number): Facts {
+export function facts(workouts: WorkoutRow[], sets: SetRow[], weighDays: string[], goal: number, programs: number, routines: number): Facts {
   const perWeek = new Map<string, number>();
   for (const w of workouts) perWeek.set(weekStart(w.local_date), (perWeek.get(weekStart(w.local_date)) ?? 0) + 1);
   const hour = (w: WorkoutRow) => new Date(w.started_at).getHours();
@@ -47,8 +38,7 @@ export function facts(workouts: WorkoutRow[], sets: SetRow[], foodDays: string[]
     workouts: workouts.length,
     volumeLb: volume(sets.map(toLift), "lb"),
     seconds: workouts.reduce((n, w) => n + Math.max(0, Date.parse(w.finished_at!) - Date.parse(w.started_at)) / 1000, 0),
-    foodDays: new Set(foodDays).size, weighDays: new Set(weighDays).size,
-    bestFoodRun: longestRun(foodDays),
+    weighDays: new Set(weighDays).size,
     bestGoalRun: longestRun([...perWeek].filter(([, n]) => n >= goal).map(([w]) => w), 7),
     earlyWorkouts: workouts.filter((w) => hour(w) < 7).length,
     lateWorkouts: workouts.filter((w) => hour(w) >= 21).length,
@@ -71,9 +61,6 @@ export const MEDALS: Medal[] = [
   { id: "vol1m", name: "Million Pounder", how: "Lift 1,000,000 lb in total", xp: 3000, need: 1_000_000, have: (f) => f.volumeLb },
   { id: "program", name: "Seen Through", how: "Finish a program", xp: 1000, need: 1, have: (f) => f.programs },
   { id: "routine", name: "Architect", how: "Build your own workout", xp: 50, need: 1, have: (f) => f.routines },
-  { id: "food1", name: "First Bite", how: "Log food on 1 day", xp: 50, need: 1, have: (f) => f.foodDays },
-  { id: "food7", name: "Full Plate", how: "Log food 7 days in a row", xp: 250, need: 7, have: (f) => f.bestFoodRun },
-  { id: "food30", name: "Dialed In", how: "Log food 30 days in a row", xp: 1000, need: 30, have: (f) => f.bestFoodRun },
   { id: "weigh10", name: "Scale Check", how: "Weigh in on 10 days", xp: 200, need: 10, have: (f) => f.weighDays },
 ];
 export const xp = (f: Facts) => MEDALS.reduce((n, m) => n + (m.have(f) >= m.need ? m.xp : 0), 0);

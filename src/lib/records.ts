@@ -2,18 +2,16 @@ import { editTime } from "./dates";
 import type { PlannedExercise } from "../data/programs";
 import type { Kind, LocalDb, RecordRow } from "./db";
 import type { Unit } from "./metrics";
-import type { Activity, Goal, Sex } from "./nutrition";
 
-export interface Nutrients { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; sodium?: number }
+/** The app no longer logs food. The kinds stay so that older entries and backups still sync and load. */
+interface Nutrients { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; sodium?: number }
 export interface Weigh { weight: number; unit: Unit; at: string }
-export interface Food extends Nutrients { name: string; serving: string; qty: number; hour: number }
-export interface SavedFood extends Nutrients { name: string; serving: string; items?: Food[] }
+interface Food extends Nutrients { name: string; serving: string; qty: number; hour: number }
+interface SavedFood extends Nutrients { name: string; serving: string; items?: Food[] }
 /** `program` is set when the workout belongs to one program and has no use outside it. */
 export interface Routine { title: string; exercises: PlannedExercise[]; program?: string }
 export interface CustomExercise { name: string; primary: string; secondary: string[]; equipment: string; how?: string }
 export interface Planned { title: string; routineId?: string; programId?: string; level?: string; dayId?: string }
-export interface Body { sex: Sex; birth: string; heightCm: number; activity: Activity; goal: Goal }
-export interface Macros { kcal: number; protein: number; carbs: number; fat: number }
 
 interface Shapes { weigh: Weigh; food: Food; savedFood: SavedFood; routine: Routine; exercise: CustomExercise; planned: Planned; setting: { value: unknown } }
 export type Rec<K extends Kind> = Omit<RecordRow, "data" | "kind"> & { kind: K; data: Shapes[K] };

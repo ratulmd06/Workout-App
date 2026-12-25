@@ -62,14 +62,9 @@ function seed(): Store {
     add("program:sample", "setting", null, { value: SAMPLE_PROGRAM });
     add("setting:plan", "setting", null, { value: { programId: "program:sample", level: "Intermediate", startedOn: `${monday}T00:00:00.000Z` } });
     const alex = p.name === "Alex";
-    add("setting:body", "setting", null, { value: { sex: alex ? "male" : "female", birth: "1998-04-12", heightCm: alex ? 180 : 168, activity: "moderate", goal: alex ? "cut" : "recomp" } });
     for (let i = 1; i <= 36; i++) {
       const day = addDays(localDate(), -i);
       if (i % 3 === 0) add(`weigh-${i}`, "weigh", day, { weight: Math.round(((alex ? 184 : 146) + i * 0.12 + (i % 2 ? 0.4 : -0.3)) * 10) / 10, unit: "lb", at: `${day}T13:00:00.000Z` });
-      if (i % 9 !== 0) {
-        add(`food-${i}-a`, "food", day, { name: "Oats, dry", serving: "40 g", qty: 2, hour: 8, kcal: 152, protein: 5.3, carbs: 27, fat: 2.8 });
-        add(`food-${i}-b`, "food", day, { name: "Chicken breast, cooked", serving: "100 g", qty: 2, hour: 13, kcal: 165, protein: 31, carbs: 0, fat: 3.6 });
-      }
     }
   }
   return store;

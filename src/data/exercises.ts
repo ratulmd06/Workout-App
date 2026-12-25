@@ -1,4 +1,6 @@
-export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string; /** How to do it, for a person's own exercises. */ how?: string }
+import { HOW } from "./how";
+
+export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string; /** How to do it. */ how?: string }
 
 // id | name | primary muscle | secondary muscles | equipment
 const TABLE = `
@@ -118,7 +120,7 @@ arm_pushdown|Single-Arm Cable Pushdown|Triceps||Cable
 
 export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {
   const [id, name, primary, secondary, equipment] = line.split("|");
-  return { id, name, primary, secondary: secondary ? secondary.split(",") : [], equipment };
+  return { id, name, primary, secondary: secondary ? secondary.split(",") : [], equipment, how: HOW.get(id) };
 });
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 let custom = new Map<string, Exercise>();

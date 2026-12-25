@@ -9,8 +9,7 @@ A training log for exactly two people. Each has a private account. The only thin
 ## What it does
 
 - **Your own programs.** Build workouts, put them in order with rest days and phases, and the app opens on the next one. See every day up front, drag days into a new order, mark one off or restart. They are stored only in your account.
-- **A workout builder**, an exercise library, a calendar, 11 set types, supersets, notes, swaps and personal records.
-- **Nutrition.** Calorie and macro targets with the math shown, common foods offline, packaged foods and barcodes from [Open Food Facts](https://openfoodfacts.org), saved foods and meals.
+- **A workout builder**, an exercise library with short instructions for every exercise, a calendar, 11 set types, supersets, notes, swaps and personal records.
 - **A dashboard** with body weight and strength charts, habits, lifetime stats and medals.
 - **Offline first.** Every value is saved on the phone as it is typed and synced when there is a connection.
 - **Two copies of everything.** Logs live on the phone and in the database, including a workout still in progress. You can also download a backup file and bring it back.
@@ -47,13 +46,10 @@ The database tests need Postgres installed. They use a small stand-in for Supaba
 
 | Number | Formula |
 |---|---|
-| Resting calories | Harris-Benedict |
-| Target | Resting × activity (1.2 to 1.9) + goal, never below resting |
-| Macros | Protein 1.2 g/lb, fat 30% of calories, carbs the rest |
 | Estimated 1-rep max | Weight ÷ (1 − 0.025 × reps), up to 12 reps |
 | Shared streak | Weeks when both people hit their goal. A missed week uses a freeze, and four in a row earn one, up to two |
 
-These are estimates, not medical advice.
+The 1-rep max is an estimate.
 
 ## Built with
 

@@ -137,7 +137,7 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
     <section className="exercise" aria-label={info.name}>
       <div className="split"><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
       <Targets reps={sets.map((s) => s.target)} tempo={sets[0].tempo} />
-      {info.how && <p>{info.how}</p>}
+      {info.how && <details><summary>How to do it</summary><p>{info.how}</p></details>}
       <p className="muted">{info.primary}. {last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
       <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} onRecord={onRecord} />)}</ul>
       {noted.note && <p className="muted">Note: {noted.note}</p>}

@@ -12,7 +12,6 @@ import { ownPrograms, toProgram } from "../lib/ownPrograms";
 import { all, type CustomExercise, setSetting } from "../lib/records";
 import { active } from "../lib/session";
 import { sync, unsent } from "../lib/sync";
-import { Food } from "./Food";
 import { Logger } from "./Logger";
 import { Progress } from "./Progress";
 import { WorkoutTab } from "./Train";
@@ -68,7 +67,7 @@ async function moveOldPlan(db: LocalDb) {
 }
 
 const SIGN_IN = "Please sign in again";
-const TABS = ["Workout", "Nutrition", "Dashboard", "More"] as const;
+const TABS = ["Workout", "Dashboard", "More"] as const;
 
 function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: () => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Workout");
@@ -137,7 +136,6 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
       <main>
         <Trouble key={tab} db={db}>
         {tab === "Workout" && <WorkoutTab db={db} />}
-        {tab === "Nutrition" && <Food db={db} onSetUp={() => setTab("More")} />}
         {tab === "Dashboard" && <Progress db={db} />}
         {tab === "More" && <You db={db} cloud={cloud} onSync={runSync} onSignOut={onSignOut} />}
         </Trouble>

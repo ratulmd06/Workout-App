@@ -5,7 +5,7 @@ import { GROUPS, LEVELS, looseRoutines, type OwnProgram, phasesOf, REST, savePro
 
 interface DraftPhase { rounds: string; days: string[] }
 
-export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: string; own: OwnProgram; onClose: () => void }) {
+export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: string; own: OwnProgram; onClose: (saved?: OwnProgram) => void }) {
   const routines = useLiveQuery(() => looseRoutines(db, id), [db, id]);
   const [name, setName] = useState(own.name);
   const [level, setLevel] = useState(own.level ?? "");
@@ -21,12 +21,13 @@ export function ProgramBuilder({ db, id, own, onClose }: { db: LocalDb; id?: str
     if (ready.some((p) => !p.days.some((d) => d !== REST))) { setError(ready.length > 1 ? "Add at least one workout to each phase" : "Add at least one workout"); return; }
     if (ready.some((p) => !Number.isInteger(p.rounds) || p.rounds < 1 || p.rounds > 52)) { setError("Times through must be 1 to 52"); return; }
     const [first, ...later] = ready;
-    await saveProgram(db, { name: name.trim(), ...(level ? { level } : {}), ...(about.trim() ? { about: about.trim() } : {}), ...(group ? { group } : {}), ...first, ...(later.length ? { later } : {}) }, id);
-    onClose();
+    const saved = { name: name.trim(), ...(level ? { level } : {}), ...(about.trim() ? { about: about.trim() } : {}), ...(group ? { group } : {}), ...first, ...(later.length ? { later } : {}) };
+    await saveProgram(db, saved, id);
+    onClose(saved);
   };
   return (
     <section>
-      <button className="link" onClick={onClose}>Cancel</button>
+      <button className="link" onClick={() => onClose()}>Cancel</button>
       <h1>{id ? "Edit program" : "Build a Program"}</h1>
       {routines.length === 0 ? <p className="muted">Make the workouts first in Workout Builder. Then put them in order here.</p> : (
         <>
