@@ -17,7 +17,7 @@ import { Programs } from "./Programs";
 
 type View = "home" | "programs" | "logs" | "library" | "builder" | "calendar";
 const PAGES: [Exclude<View, "home">, string, string][] = [
-  ["programs", "Explore Programs", "Structured plans at three levels"],
+  ["programs", "Explore Programs", "Your programs, built from your workouts"],
   ["logs", "Workout Logs", "Everything you've finished"],
   ["library", "Exercise Library", "Search by muscle or equipment"],
   ["builder", "Workout Builder", "Make your own workouts"],
@@ -271,7 +271,7 @@ function Calendar({ db }: { db: LocalDb }) {
   const state = (d: string) => data.done.some((w) => w.local_date === d) ? "completed" : data.planned.some((p) => p.day === d) ? (d < today ? "missed" : "scheduled") : "";
   const prog = data.plan ? program(data.plan.programId) : undefined;
   const options: Planned[] = [
-    ...(prog && data.plan ? prog.phases[data.plan.level][0].days.map((d) => ({ title: d.title, programId: prog.id, level: data.plan!.level, dayId: d.id })) : []),
+    ...(prog && data.plan ? prog.phases[0].days.map((d) => ({ title: d.title, programId: prog.id, level: data.plan!.level, dayId: d.id })) : []),
     ...data.routines.map((r) => ({ title: r.data.title, routineId: r.id })),
   ];
   const cells = Array.from({ length: 42 }, (_, i) => addDays(first, i));

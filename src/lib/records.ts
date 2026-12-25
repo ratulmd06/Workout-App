@@ -1,5 +1,5 @@
 import { editTime } from "./dates";
-import type { Level, PlannedExercise } from "../data/programs";
+import type { PlannedExercise } from "../data/programs";
 import type { Kind, LocalDb, RecordRow } from "./db";
 import type { Unit } from "./metrics";
 import type { Activity, Goal, Sex } from "./nutrition";
@@ -10,7 +10,7 @@ export interface Food extends Nutrients { name: string; serving: string; qty: nu
 export interface SavedFood extends Nutrients { name: string; serving: string; items?: Food[] }
 export interface Routine { title: string; exercises: PlannedExercise[] }
 export interface CustomExercise { name: string; primary: string; secondary: string[]; equipment: string }
-export interface Planned { title: string; routineId?: string; programId?: string; level?: Level; dayId?: string }
+export interface Planned { title: string; routineId?: string; programId?: string; level?: string; dayId?: string }
 export interface Body { sex: Sex; birth: string; heightCm: number; activity: Activity; goal: Goal }
 export interface Macros { kcal: number; protein: number; carbs: number; fat: number }
 

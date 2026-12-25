@@ -1,4 +1,4 @@
-import { type Day, type Level, LEVELS, type Phase, type Program } from "../data/programs";
+import type { Day, Program } from "../data/programs";
 import { localDate } from "./dates";
 import type { LocalDb } from "./db";
 import { all, type Rec, remove, save } from "./records";
@@ -15,15 +15,13 @@ export const ownPrograms = async (db: LocalDb) =>
 export const saveProgram = (db: LocalDb, p: OwnProgram, id = `${PREFIX}${crypto.randomUUID()}`) =>
   save(db, "setting", { value: p }, null, id);
 
-/** The same shape as a built-in program, so the next workout, calendar and totals all work. */
+/** Fills in the workouts, for the next workout, the calendar and the totals. */
 export function toProgram(id: string, own: OwnProgram, routines: Rec<"routine">[]): Program | null {
   const byId = new Map(routines.map((r) => [r.id, r.data]));
   const order = own.days.filter((d) => d === REST || byId.has(d));
   const days: Day[] = [...new Set(order.filter((d) => d !== REST))].map((d) => ({ id: d, title: byId.get(d)!.title, exercises: byId.get(d)!.exercises }));
   if (!days.length) return null;
-  const phase: Phase = { name: "Phase 1", weeks: [1, own.rounds], focus: "", days };
-  const forAll = <T,>(value: T) => Object.fromEntries(LEVELS.map((l) => [l, value])) as Record<Level, T>;
-  return { id, name: own.name, style: "Physique", weeks: own.rounds, minutes: "", about: "", own: true, schedule: forAll(order), phases: forAll([phase]) };
+  return { id, name: own.name, weeks: own.rounds, schedule: order, phases: [{ name: "Phase 1", weeks: [1, own.rounds], focus: "", days }] };
 }
 
 /** Names of the programs that would lose a workout if this one were deleted. */

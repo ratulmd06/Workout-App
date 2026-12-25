@@ -8,8 +8,7 @@ A training log for exactly two people. Each has a private account. The only thin
 
 ## What it does
 
-- **Thirteen original programs**, each at three levels with every workout written out, in [`src/data/programs.ts`](src/data/programs.ts).
-- **Private programs.** Put your own workouts in order and follow them like a built-in program. They are stored only in your account.
+- **Your own programs.** Build workouts, put them in order with rest days, and the app always shows the next one. They are stored only in your account.
 - **A workout builder**, an exercise library, a calendar, 11 set types, supersets, notes, swaps and personal records.
 - **Nutrition.** Calorie and macro targets with the math shown, common foods offline, packaged foods and barcodes from [Open Food Facts](https://openfoodfacts.org), saved foods and meals.
 - **A dashboard** with body weight and strength charts, habits, lifetime stats and medals.

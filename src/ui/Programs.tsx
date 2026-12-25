@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { exerciseName } from "../data/exercises";
-import { daysPerWeek, type Level, LEVELS, type Program, program, PROGRAMS, repsText, roundName } from "../data/programs";
+import { daysPerRound, type Program, program, repsText, roundName } from "../data/programs";
 import type { LocalDb } from "../lib/db";
 import { type OwnProgram, ownPrograms, removeProgram, REST, saveProgram } from "../lib/ownPrograms";
 import { all, setSetting } from "../lib/records";
@@ -9,83 +9,54 @@ import type { Plan } from "../lib/session";
 
 export function Programs({ db, onChosen }: { db: LocalDb; onChosen: () => void }) {
   const [open, setOpen] = useState<Program | null>(null);
-  const [level, setLevel] = useState<Level>("Intermediate");
-  const [phase, setPhase] = useState(0);
-  const mine = useLiveQuery(() => ownPrograms(db), [db], []);
+  const mine = useLiveQuery(() => ownPrograms(db), [db]);
   const [editing, setEditing] = useState<{ id?: string; own: OwnProgram } | null>(null);
   const [sure, setSure] = useState(false);
+  if (!mine) return null;
   if (editing) return <ProgramBuilder db={db} id={editing.id} own={editing.own} onClose={() => { setEditing(null); setOpen(null); }} />;
   if (!open) {
     return (
-      <>
       <section>
-        <div className="split"><h1>Your Programs</h1><button onClick={() => setEditing({ own: { name: "", rounds: 4, days: [] } })}>Build a Program</button></div>
-        <p className="muted">Put your own workouts in order. Only you can see these.</p>
+        <div className="split"><h1>Explore Programs</h1><button onClick={() => setEditing({ own: { name: "", rounds: 4, days: [] } })}>Build a Program</button></div>
+        <p className="muted">{mine.length ? "Only you can see these." : "No programs yet. Put your own workouts in order to make one."}</p>
         <ul className="cards">
-          {mine.map((p) => <li key={p.id}><button onClick={() => { const full = program(p.id); if (full) { setOpen(full); setPhase(0); setSure(false); } else setEditing({ id: p.id, own: p }); }}>
+          {mine.map((p) => <li key={p.id}><button onClick={() => { const full = program(p.id); if (full) { setOpen(full); setSure(false); } else setEditing({ id: p.id, own: p }); }}>
             <b>{p.name}</b><span className="muted">{p.days.filter((d) => d !== REST).length} workouts, {p.rounds} times through</span></button></li>)}
         </ul>
       </section>
-      <section>
-        <h1>Explore Programs</h1>
-        <p className="muted">Original workouts, written for this app.</p>
-        <ul className="cards">
-          {PROGRAMS.map((p) => (
-            <li key={p.id}><button onClick={() => { setOpen(p); setPhase(0); }}>
-              <b>{p.name}</b><span className="muted">{p.style}. {p.weeks} weeks, {[...new Set([daysPerWeek(p, "Beginner"), daysPerWeek(p, "Advanced")])].join("–")} days a week, {p.minutes} min</span>
-            </button></li>
-          ))}
-        </ul>
-      </section>
-      </>
     );
   }
-  const shown = open.phases[level][phase];
+  const { days } = open.phases[0];
+  const round = roundName(open).toLowerCase();
   const choose = async () => {
-    await setSetting(db, "plan", { programId: open.id, level, startedOn: new Date().toISOString() } satisfies Plan);
+    await setSetting(db, "plan", { programId: open.id, level: "Intermediate", startedOn: new Date().toISOString() } satisfies Plan);
     onChosen();
   };
   return (
     <section>
       <button className="link" onClick={() => setOpen(null)}>All programs</button>
       <h1>{open.name}</h1>
-      {open.own ? <p className="muted">{daysPerWeek(open, level)} workouts a {roundName(open).toLowerCase()}, {open.weeks} {roundName(open).toLowerCase()}s</p> : (
-        <>
-          <p>{open.about}</p>
-          <div className="choice" role="group" aria-label="Level">
-            {LEVELS.map((l) => <button key={l} aria-pressed={l === level} onClick={() => setLevel(l)}>{l}</button>)}
-          </div>
-          <p className="muted">{daysPerWeek(open, level)} days a week, {open.weeks} weeks, {open.minutes} minutes</p>
-        </>
-      )}
+      <p className="muted">{daysPerRound(open)} workouts a {round}, {open.weeks} {round}s</p>
       <button className="primary" onClick={choose}>Start program</button>
-      {open.own ? <ol className="plain">{open.schedule[level].map((d, i) => <li key={i}>Day {i + 1}<span>{shown.days.find((x) => x.id === d)?.title ?? "Rest"}</span></li>)}</ol> : (
-        <>
-          <div className="choice" role="group" aria-label="Phase">
-            {open.phases[level].map((p, i) => <button key={p.name} aria-pressed={i === phase} onClick={() => setPhase(i)}>{p.weeks[0] === p.weeks[1] ? `Week ${p.weeks[0]}` : `Weeks ${p.weeks[0]}–${p.weeks[1]}`}</button>)}
-          </div>
-          <p>{shown.focus}</p>
-        </>
-      )}
-      {shown.days.map((d) => (
+      <ol className="plain">{open.schedule.map((d, i) => <li key={i}>Day {i + 1}<span>{days.find((x) => x.id === d)?.title ?? "Rest"}</span></li>)}</ol>
+      {days.map((d) => (
         <details key={d.id}>
           <summary>{d.title}</summary>
           <ol className="plain">
             {d.exercises.map((e, i) => {
               const hard = e.sets.filter((s) => s.type !== "WRM");
               const work = hard.length ? hard : e.sets;
-              return <li key={i}><b>{e.series}</b> {exerciseName(e.exerciseId)}<span>{work.length} × {repsText(work[0].reps)}</span></li>;
+              const reps = work.map((s) => repsText(s.reps));
+              return <li key={i}><b>{e.series}</b> {exerciseName(e.exerciseId)}<span>{new Set(reps).size === 1 ? `${reps.length} × ${reps[0]}` : reps.join(", ")}</span></li>;
             })}
           </ol>
         </details>
       ))}
-      {open.own && (
-        <div className="split">
-          <button onClick={() => { const own = mine.find((p) => p.id === open.id); if (own) setEditing({ id: open.id, own }); }}>Edit program</button>
-          {sure ? <button className="danger" onClick={async () => { await removeProgram(db, open.id); setOpen(null); }}>Delete for good</button>
-            : <button className="danger" onClick={() => setSure(true)}>Delete program</button>}
-        </div>
-      )}
+      <div className="split">
+        <button onClick={() => { const own = mine.find((p) => p.id === open.id); if (own) setEditing({ id: open.id, own }); }}>Edit program</button>
+        {sure ? <button className="danger" onClick={async () => { await removeProgram(db, open.id); setOpen(null); }}>Delete for good</button>
+          : <button className="danger" onClick={() => setSure(true)}>Delete program</button>}
+      </div>
     </section>
   );
 }

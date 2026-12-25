@@ -1,9 +1,6 @@
-import { exercise } from "../data/exercises";
 import { describe, expect, it } from "vitest";
-import { daysPerWeek, LEVELS, PROGRAMS } from "../data/programs";
 import { addDays, weekStart } from "./dates";
 import { estimatedMax, newRecords, volume } from "./metrics";
-import { nextUp } from "./plan";
 import { sharedStreak, type SharedWeek } from "./streak";
 
 const MON = "2026-12-21";
@@ -63,58 +60,5 @@ describe("numbers", () => {
     expect(newRecords({ weight: 100, reps: 9, unit: "lb" }, old)).toEqual(["Estimated 1RM"]);
     expect(newRecords({ weight: 45.36, reps: 8, unit: "kg" }, old)).toEqual([]);
     expect(newRecords({ weight: 105, reps: 1, unit: "lb" }, old)).toEqual(["Heaviest lift"]);
-  });
-});
-
-describe("push, pull and legs stay apart", () => {
-  const allowed = {
-    push: ["Chest", "Shoulders", "Triceps"],
-    pull: ["Back", "Lower Back", "Rear Delts", "Traps", "Biceps", "Forearms"],
-    legs: ["Quads", "Hamstrings", "Glutes", "Calves", "Abductors", "Adductors", "Anterior Tibialis", "Core"],
-  };
-  it.each(["ppl", "ppl_variety"])("%s", (id) => {
-    for (const phases of Object.values(PROGRAMS.find((p) => p.id === id)!.phases)) for (const phase of phases) for (const day of phase.days) {
-      const group = allowed[day.id.split("_")[0] as keyof typeof allowed];
-      for (const e of day.exercises) expect(group, `${day.id} ${e.exerciseId}`).toContain(exercise(e.exerciseId).primary);
-    }
-  });
-});
-
-describe("programs", () => {
-  it.each(PROGRAMS.flatMap((p) => LEVELS.map((l) => [p.name, l, p] as const)))("%s, %s is complete", (_n, level, p) => {
-    expect(p.phases[level].map((x) => x.weeks)).toEqual([[1, Math.ceil(p.weeks / 2)], [Math.ceil(p.weeks / 2) + 1, p.weeks]]);
-    for (const phase of p.phases[level]) {
-      for (const day of phase.days) {
-        expect(day.exercises.length).toBeGreaterThanOrEqual(3);
-        const names = day.exercises.map((e) => e.exerciseId);
-        expect(new Set(names).size, `${day.id} repeats an exercise`).toBe(names.length);
-        for (const e of day.exercises) for (const s of e.sets) {
-          expect(s.reps[0]).toBeGreaterThan(0);
-          expect(s.reps[1]).toBeGreaterThanOrEqual(s.reps[0]);
-        }
-      }
-    }
-    for (let n = 0; n < daysPerWeek(p, level) * p.weeks; n++) {
-      const next = nextUp(p, { programId: p.id, level, startedOn: "" }, n);
-      expect(next.day).toBeDefined();
-      expect(next.done).toBe(false);
-    }
-    expect(nextUp(p, { programId: p.id, level, startedOn: "" }, daysPerWeek(p, level) * p.weeks).done).toBe(true);
-  });
-  it("asks more of higher levels", () => {
-    for (const p of PROGRAMS) {
-      const sets = LEVELS.map((l) => p.schedule[l].filter((d) => d !== "rest")
-        .reduce((n, id) => n + p.phases[l][0].days.find((d) => d.id === id)!.exercises.reduce((m, e) => m + e.sets.length, 0), 0));
-      expect(sets[0]).toBeLessThan(sets[1]);
-      expect(sets[1]).toBeLessThan(sets[2]);
-    }
-  });
-  it("covers every type, length and training frequency", () => {
-    expect(PROGRAMS.map((p) => [p.id, p.style, p.weeks, daysPerWeek(p, "Advanced")])).toEqual([
-      ["ppl", "Physique", 3, 6], ["bro", "Physique", 3, 5], ["arnold", "Physique", 4, 6], ["lean45", "Physique", 6, 5], ["recomp", "Physique", 6, 5],
-      ["ppl_variety", "Physique", 5, 6], ["bro_variety", "Physique", 4, 6],
-      ["powerbuild", "Performance", 2, 5], ["athletic", "Performance", 3, 5], ["short", "Performance", 6, 5],
-      ["stage", "Show Prep", 6, 6], ["peak3", "Show Prep", 3, 5], ["show4", "Show Prep", 4, 5],
-    ]);
   });
 });

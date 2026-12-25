@@ -6,6 +6,7 @@ import type { LocalDb } from "../lib/db";
 import type { Me } from "../lib/cloud";
 import type { Unit } from "../lib/metrics";
 import { clearDraft, findDraft, resumeDraft } from "../lib/draft";
+import { ownPrograms } from "../lib/ownPrograms";
 import { finishedInPlan, nextUp, plannedDay } from "../lib/plan";
 import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
@@ -22,6 +23,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
     const todays = await onDay(db, "planned", today);
     return {
       plan, shared, todays,
+      hasPrograms: (await ownPrograms(db)).length > 0,
       draft: await findDraft(db),
       goal: (await db.get<Me>("me", { name: "", goal: 4 })).goal,
       unit: await setting<Unit>(db, "unit", "lb"),
@@ -31,7 +33,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
     };
   }, [db, monday, today]);
   if (!data) return null;
-  const { draft, plan, shared, thisWeek, planned, goal, unit, todays, trainedToday } = data;
+  const { hasPrograms, draft, plan, shared, thisWeek, planned, goal, unit, todays, trainedToday } = data;
   // This phone knows my own week before the server does.
   const weeks = shared.weeks.map((w) => w.week_start === monday ? { ...w, me_hit: w.me_hit || thisWeek >= goal } : w);
   const streak = sharedStreak(weeks, monday);
@@ -72,7 +74,7 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
       {next && prog && plan ? (
         <section>
           <h1>{next.done ? "Program complete" : next.day.title}</h1>
-          <p className="muted">{prog.own ? prog.name : `${prog.name}, ${plan.level}`}. {roundName(prog)} {next.week} of {prog.weeks}. {next.phase.focus}</p>
+          <p className="muted">{prog.name}. {roundName(prog)} {next.week} of {prog.weeks}. {next.phase.focus}</p>
           {next.done ? <button className="primary" onClick={onBrowse}>Pick the next program</button> : (
             <>
               <button className="primary" onClick={() => startWorkout(db, next.day, prog.id, unit)}>Start Workout</button>
@@ -84,8 +86,8 @@ export function Home({ db, onBrowse }: { db: LocalDb; onBrowse: () => void }) {
         </section>
       ) : (
         <section>
-          <h1>Pick a program</h1>
-          <p className="muted">Your next workout will show up here.</p>
+          <h1>{hasPrograms ? "Pick a program" : "No programs yet"}</h1>
+          <p className="muted">{hasPrograms ? "Your next workout will show up here." : "Build one from your own workouts and your next workout will show up here."}</p>
           <button className="primary" onClick={onBrowse}>Explore Programs</button>
         </section>
       )}

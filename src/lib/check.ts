@@ -1,4 +1,4 @@
-import { LEVELS, SET_NAMES } from "../data/programs";
+import { SET_NAMES } from "../data/programs";
 import type { Kind } from "./db";
 
 /**
@@ -30,7 +30,7 @@ function goodSetting(id: string, v: unknown): boolean {
   if (id.startsWith("program:")) return obj(v) && text(v.name) && numbers(v.rounds) && (v.rounds as number) >= 1 && list(v.days, (d) => text(d));
   if (id.startsWith("details:")) return obj(v) && Object.values(v).every(obj);
   switch (id) {
-    case "setting:plan": return v === null || (obj(v) && text(v.programId) && LEVELS.includes(v.level as never) && time(v.startedOn));
+    case "setting:plan": return v === null || (obj(v) && text(v.programId) && time(v.startedOn));
     case "setting:openWorkout": return v === null || (obj(v) && goodWorkout(v.workout) && list(v.sets, goodSet));
     case "setting:body": return v === null || (obj(v) && text(v.sex, v.birth, v.activity, v.goal) && numbers(v.heightCm));
     case "setting:macros": return v === null || (obj(v) && numbers(v.kcal, v.protein, v.carbs, v.fat));

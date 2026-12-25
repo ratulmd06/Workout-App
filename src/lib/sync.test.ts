@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { PROGRAMS } from "../data/programs";
+import { type Day, setOwnPrograms } from "../data/programs";
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout } from "./cloud";
 import { LocalDb } from "./db";
 import { active, discardWorkout, editSet, finishWorkout, history, moveRest, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
-import { all, between, onDay, remove, save, setSetting, setting } from "./records";
+import { all, between, onDay, type Rec, remove, save, setSetting, setting } from "./records";
 import { finishedInPlan, noteFinishedProgram } from "./plan";
 import { addSet, deleteWorkout, removeSet, swapExercise } from "./session";
 import { makeBackup, restoreBackup } from "./backup";
@@ -51,7 +51,9 @@ class FakeCloud implements Cloud {
   async partnerName() { return "Sam"; }
 }
 
-const day = PROGRAMS[0].phases.Beginner[0].days[0];
+const day: Day = { id: "push_a", title: "Push A", exercises: ["incline_db", "cable_fly", "pushdown"].map((exerciseId, i) => ({
+  series: "ABC"[i], exerciseId, tempo: "3-0-1-0", sets: Array.from({ length: 4 }, (_, n) => ({ type: i === 0 && n === 0 ? "WRM" : "WRK", reps: [8, 10], rest: 90 })),
+})) };
 let n = 0;
 let db: LocalDb;
 let cloud: FakeCloud;
@@ -229,6 +231,7 @@ describe("changing an open workout", () => {
     expect((await db.sets.get(rows[2].id))?.exercise_id).toBe("dip");
   });
   it("notes a finished program once", async () => {
+    setOwnPrograms([toProgram("short", { name: "Short", rounds: 6, days: ["r", REST, "r", "r"] }, [{ id: "r", data: { title: day.title, exercises: day.exercises } } as Rec<"routine">])!]);
     await setSetting(db, "plan", { programId: "short", level: "Beginner", startedOn: "2026-01-01T00:00:00.000Z" });
     const at = "2026-02-01T10:00:00.000Z";
     await db.workouts.bulkAdd(Array.from({ length: 18 }, (_, i) => ({ id: `w${i}`, title: "x", program_id: "short", day_id: "upper", started_at: at, finished_at: at, local_date: "2026-02-01", deleted: false, updated_at: at, dirty: 0 as const })));

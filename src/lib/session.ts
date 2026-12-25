@@ -1,4 +1,4 @@
-import { type Day, type Level, repsText, SET_NAMES } from "../data/programs";
+import { type Day, repsText, SET_NAMES } from "../data/programs";
 import { editTime, localDate } from "./dates";
 import { detailsId, saveDetails } from "./details";
 import { clearDraft } from "./draft";
@@ -141,5 +141,6 @@ export async function discardWorkout(db: LocalDb, id: string) {
   });
 }
 
-export interface Plan { programId: string; level: Level; startedOn: string }
+/** `level` is no longer used, but phones on an older version drop a plan without it. */
+export interface Plan { programId: string; level: string; startedOn: string }
 export const setName = (s: SetRow) => SET_NAMES[s.set_type] ?? s.set_type;

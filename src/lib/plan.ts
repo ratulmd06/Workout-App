@@ -1,4 +1,4 @@
-import { type Day, daysPerWeek, type Phase, program, type Program } from "../data/programs";
+import { type Day, daysPerRound, type Phase, program, type Program } from "../data/programs";
 import type { LocalDb } from "./db";
 import { all, type Planned, type Routine, setSetting, setting } from "./records";
 import type { Plan } from "./session";
@@ -7,12 +7,12 @@ export interface NextUp { day: Day; phase: Phase; week: number; done: boolean }
 
 /** The next workout in order. Missing a day shifts the plan instead of skipping work. */
 export function nextUp(program: Program, plan: Plan, finished: number): NextUp {
-  const perWeek = daysPerWeek(program, plan.level);
+  const perWeek = daysPerRound(program);
   const total = perWeek * program.weeks;
   const at = Math.min(finished, total - 1);
   const week = Math.floor(at / perWeek) + 1;
-  const phase = program.phases[plan.level].find((p) => week >= p.weeks[0] && week <= p.weeks[1])!;
-  const order = program.schedule[plan.level].filter((d) => d !== "rest");
+  const phase = program.phases.find((p) => week >= p.weeks[0] && week <= p.weeks[1])!;
+  const order = program.schedule.filter((d) => d !== "rest");
   return { day: phase.days.find((d) => d.id === order[at % perWeek])!, phase, week, done: finished >= total };
 }
 
@@ -24,7 +24,7 @@ export async function plannedDay(db: LocalDb, p: Planned, phase = 0): Promise<{ 
     const r = (await all(db, "routine")).find((x) => x.id === p.routineId);
     return r ? { day: routineDay(r.id, r.data), programId: null } : null;
   }
-  const day = p.programId && p.level ? program(p.programId)?.phases[p.level][phase]?.days.find((d) => d.id === p.dayId) : undefined;
+  const day = p.programId ? program(p.programId)?.phases[phase]?.days.find((d) => d.id === p.dayId) : undefined;
   return day ? { day, programId: p.programId! } : null;
 }
 

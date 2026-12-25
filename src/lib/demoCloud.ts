@@ -1,4 +1,5 @@
 import type { Cloud, CloudRecord, CloudSet, CloudWorkout, Me } from "./cloud";
+import type { PlannedExercise } from "../data/programs";
 import { addDays, localDate, weekStart } from "./dates";
 import type { SharedWeek } from "./streak";
 
@@ -13,8 +14,23 @@ export const DEMO_PEOPLE = [
   { id: "demo-alex", name: "Alex", email: "alex@example.com" },
   { id: "demo-sam", name: "Sam", email: "sam@example.com" },
 ];
-const KEY = "demo-cloud-2";
+const KEY = "demo-cloud-3";
 const SESSION = "demo-session";
+
+/** A sample program for the made-up people. Real accounts start with none. */
+const lift = (series: string, exerciseId: string, count: number, reps: [number, number], rest: number, warmups = 0): PlannedExercise => ({
+  series, exerciseId, sets: [
+    ...Array.from({ length: warmups }, () => ({ type: "WRM" as const, reps: [10, 10] as [number, number], rest: 60 })),
+    ...Array.from({ length: count }, () => ({ type: "WRK" as const, reps, rest })),
+  ],
+});
+const SAMPLE: { id: string; title: string; exercises: PlannedExercise[] }[] = [
+  { id: "sample-push-a", title: "Push A", exercises: [lift("A", "incline_db", 3, [8, 10], 150, 2), lift("B", "machine_shoulder", 3, [8, 12], 90), lift("C1", "lateral", 3, [12, 15], 15), lift("C2", "pushdown", 3, [10, 12], 60)] },
+  { id: "sample-pull-a", title: "Pull A", exercises: [lift("A", "row", 3, [8, 10], 150, 2), lift("B", "pulldown", 3, [10, 12], 90), lift("C1", "cable_rear", 3, [12, 15], 15), lift("C2", "db_curl", 3, [10, 12], 60)] },
+  { id: "sample-legs-a", title: "Legs A", exercises: [lift("A", "squat", 3, [6, 8], 180, 2), lift("B", "rdl", 3, [8, 10], 120), lift("C", "leg_ext", 3, [12, 15], 60), lift("D", "seat_calf", 4, [12, 15], 45)] },
+  { id: "sample-push-b", title: "Push B", exercises: [lift("A", "machine_shoulder", 3, [8, 10], 150, 2), lift("B", "plate_press", 3, [8, 12], 90), lift("C", "cable_fly", 3, [12, 15], 60), lift("D", "rope_ext", 3, [10, 12], 60)] },
+];
+const SAMPLE_PROGRAM = { name: "Sample Split", rounds: 4, days: ["sample-push-a", "sample-pull-a", "rest", "sample-legs-a", "sample-push-b", "rest", "rest"] };
 
 function seed(): Store {
   const store: Store = { workouts: [], sets: [], records: [], people: Object.fromEntries(DEMO_PEOPLE.map((p) => [p.id, { name: p.name, goal: 4 }])) };
@@ -26,15 +42,15 @@ function seed(): Store {
         const at = `${day}T17:00:00.000Z`;
         const id = `${p.id}-${week}-${i}`;
         store.workouts.push({
-          id, user_id: p.id, title: ["Push A", "Pull A", "Legs A", "Push B"][i], program_id: "ppl",
-          day_id: ["push_a", "pull_a", "legs_a", "push_b"][i], started_at: at, finished_at: `${day}T18:02:00.000Z`,
+          id, user_id: p.id, title: SAMPLE[i].title, program_id: "program:sample",
+          day_id: SAMPLE[i].id, started_at: at, finished_at: `${day}T18:02:00.000Z`,
           local_date: day, deleted: false, updated_at: at, synced_at: at,
         });
-        const lift = ["incline_db", "row", "squat", "machine_shoulder"][i];
+        const main = SAMPLE[i].exercises[0].exerciseId;
         const weight = [75, 145, 205, 95][i] - week * 5;
         for (let n = 0; n < 3; n++) {
           store.sets.push({
-            id: `${id}-${n}`, user_id: p.id, workout_id: id, exercise_id: lift, position: n, set_type: "WRK",
+            id: `${id}-${n}`, user_id: p.id, workout_id: id, exercise_id: main, position: n, set_type: "WRK",
             reps: 8, weight, unit: "lb", done_at: at, note: "", deleted: false, updated_at: at, synced_at: at,
           });
         }
@@ -42,6 +58,8 @@ function seed(): Store {
     }
     const add = (id: string, kind: CloudRecord["kind"], day: string | null, data: object) =>
       store.records.push({ id, kind, day, data, user_id: p.id, deleted: false, updated_at: `${addDays(monday, -40)}T00:00:00.000Z`, synced_at: `${addDays(monday, -40)}T00:00:00.000Z` });
+    for (const { id, ...workout } of SAMPLE) add(id, "routine", null, workout);
+    add("program:sample", "setting", null, { value: SAMPLE_PROGRAM });
     const alex = p.name === "Alex";
     add("setting:body", "setting", null, { value: { sex: alex ? "male" : "female", birth: "1998-04-12", heightCm: alex ? 180 : 168, activity: "moderate", goal: alex ? "cut" : "recomp" } });
     for (let i = 1; i <= 36; i++) {

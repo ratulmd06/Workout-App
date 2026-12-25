@@ -153,13 +153,13 @@ test("changes name, goal, units and targets, and shows medals", async ({ page })
 
 test("a workout in progress comes back after the phone's data is wiped", async ({ page }) => {
   await page.getByRole("button", { name: "Explore Programs", exact: true }).click();
-  await page.getByRole("button", { name: /45 Minutes Flat/ }).click();
+  await page.getByRole("button", { name: /^Sample Split/ }).click();
   await page.getByRole("button", { name: "Start program" }).click();
   await page.getByRole("button", { name: "Start Workout" }).click();
   const card = page.getByRole("region").first();
   await card.getByLabel("Set 1 weight").fill("40");
   await card.getByRole("button", { name: "Set 1 done" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-2")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-2")!)), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-3")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-3")!)), { timeout: 10000 }).toBe(true);
   await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
   await page.reload();
   await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
@@ -209,4 +209,18 @@ test("a damaged backup entry is skipped and every tab still opens", async ({ pag
   await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bad)) });
   await expect(page.getByText("Nothing was missing. Skipped 1 damaged")).toBeVisible();
   for (const name of ["Dashboard", "Nutrition", "Workout", "More"]) { await tab(page, name); await expect(page.getByRole("heading").first()).toBeVisible(); }
+});
+
+test("a plan from a removed program leaves the app working and the logs whole", async ({ page }) => {
+  await tab(page, "More");
+  const old = { workouts: [], sets: [], records: [{ id: "setting:plan", kind: "setting", day: null, deleted: false, updated_at: new Date().toISOString(), data: { value: { programId: "ppl", level: "Advanced", startedOn: "2026-12-24T00:00:00.000Z" } } }] };
+  await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(page.getByText(/Brought back 1/)).toBeVisible();
+  await tab(page, "Workout");
+  await expect(page.getByRole("heading", { name: "Pick a program" })).toBeVisible();
+  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await expect(page.getByLabel("Schedule a workout")).toBeVisible();
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /Workout Logs/ }).click();
+  await expect(page.locator("details")).toHaveCount(20);
 });
