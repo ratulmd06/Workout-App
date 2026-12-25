@@ -83,3 +83,10 @@ button:disabled { opacity: .45; cursor: default; }
 .panel.side { width: min(82%, 340px); height: 100dvh; margin: 0 0 0 auto; border-radius: 20px 0 0 20px; padding-top: env(safe-area-inset-top); background: var(--card); } .panel.side > header { background: var(--card); }
 .ask { width: min(88%, 380px); border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--text); padding: 20px; } .ask::backdrop { background: #000a; } .ask .pair button { min-height: 48px; margin: 0; }
 .links { margin-bottom: 20px; }
+.figure { position: relative; display: block; width: 100%; padding: 8px; margin: 4px 0 10px; background: #0c0b0a; border-radius: 16px; } .figure svg { display: block; width: 100%; max-height: 300px; } .figure span { position: absolute; right: 14px; bottom: 12px; font-size: 14px; color: var(--accent); }
+.figure line, .figure path { stroke-linecap: round; stroke-linejoin: round; }
+.limb .skin { fill: #d8c3ab; } .limb .shirt { fill: #5a6880; } .limb .shorts { fill: #38414f; } .limb .shoe { fill: #f0e8de; } .limb .hair { fill: #4b3527; } .limb .on { fill: var(--accent); } .limb.far { filter: brightness(.62); }
+.limb .wide { stroke-width: 9; stroke: #5a6880; } .limb .wide.on { stroke: var(--accent); }
+.figure .ground { stroke: #3a332d; stroke-width: 2; } .figure .pad { stroke: #5b5046; stroke-width: 8; } .figure .post { stroke: #3f3730; stroke-width: 5; fill: #3f3730; } .figure .solid { fill: #4a4038; }
+.figure .rod { stroke: #8d99a6; stroke-width: 4; fill: none; } .figure .iron { fill: #8d99a6; } .figure .plate { fill: #56616dcc; stroke: #8d99a6; stroke-width: 1.5; } .figure .roller { fill: #6d6054; stroke: #8d7d6d; stroke-width: 1.5; }
+.figure .cable { stroke: #8d99a6; stroke-width: 1.5; } .figure .band { stroke: #7ed8a4; stroke-width: 2.5; } .figure .lever { stroke: #56616d; stroke-width: 4; }

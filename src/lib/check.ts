@@ -46,7 +46,7 @@ const KINDS: Record<Kind, (d: Any, r: Any) => boolean> = {
   food: (d, r) => date(r.day) && food(d),
   savedFood: (d) => nutrients(d) && (d.items === undefined || list(d.items, food)),
   routine: (d) => text(d.title) && list(d.exercises, planned),
-  exercise: (d) => text(d.name, d.primary, d.equipment) && list(d.secondary, (x) => text(x)) && (d.how === undefined || text(d.how)),
+  exercise: (d) => text(d.name, d.primary, d.equipment) && list(d.secondary, (x) => text(x)) && (d.how === undefined || text(d.how)) && (d.move === undefined || text(d.move)),
   planned: (d, r) => date(r.day) && text(d.title),
   setting: (d, r) => goodSetting(r.id as string, d.value),
 };

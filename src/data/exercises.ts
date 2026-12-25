@@ -1,6 +1,7 @@
 import { HOW } from "./how";
+import { MOVES } from "./moves";
 
-export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string; /** How to do it. */ how?: string }
+export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string; /** How to do it. */ how?: string; /** Code of its animation, see moves.ts. */ move?: string }
 
 // id | name | primary muscle | secondary muscles | equipment
 const TABLE = `
@@ -120,7 +121,7 @@ arm_pushdown|Single-Arm Cable Pushdown|Triceps||Cable
 
 export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {
   const [id, name, primary, secondary, equipment] = line.split("|");
-  return { id, name, primary, secondary: secondary ? secondary.split(",") : [], equipment, how: HOW.get(id) };
+  return { id, name, primary, secondary: secondary ? secondary.split(",") : [], equipment, how: HOW.get(id), move: MOVES.get(id) };
 });
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 let custom = new Map<string, Exercise>();

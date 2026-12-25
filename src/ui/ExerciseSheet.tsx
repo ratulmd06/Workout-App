@@ -6,6 +6,7 @@ import { best, type Unit } from "../lib/metrics";
 import { remove, setting } from "../lib/records";
 import { history } from "../lib/session";
 import { nice, Sheet } from "./bits";
+import { Figure } from "./Figure";
 
 export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; onClose: () => void }) {
   const info = exerciseInfo(id);
@@ -18,6 +19,7 @@ export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; on
   return (
     <Sheet title={info.name} onClose={onClose}>
       <p className="muted">{[info.primary, ...info.secondary].filter(Boolean).join(", ")}{info.equipment && `. ${info.equipment}`}</p>
+      <Figure move={info.move} name={info.name} muscle={info.primary} />
       {info.how && <p><b>How to do it.</b> {info.how}</p>}
       {data.lifts.length === 0 ? <p>You haven't logged this one yet.</p> : (
         <>
