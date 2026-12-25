@@ -13,6 +13,18 @@ export function Sheet({ title, side, onClose, children }: { title: string; /** S
   );
 }
 
+/** How to do an exercise: one step a line, with the part before the colon as its label. */
+export function Steps({ text }: { text: string }) {
+  return (
+    <div className="steps">
+      {text.split("\n").filter((line) => line.trim()).map((line, i) => {
+        const [, label, rest] = /^([^:.]{2,40}): (.+)$/.exec(line) ?? [];
+        return label ? <p key={i}><b>{label}</b>{" "}{rest}</p> : <p key={i}>{line}</p>;
+      })}
+    </div>
+  );
+}
+
 export function Choice<T extends string>({ label, options, value, onChange }:
   { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
   return (

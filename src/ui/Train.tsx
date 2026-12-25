@@ -116,7 +116,7 @@ function NewExercise({ db, onClose }: { db: LocalDb; onClose: () => void }) {
         <label>Main muscle<select value={primary} onChange={(e) => setPrimary(e.target.value)}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
         <label>Second muscle<select value={second} onChange={(e) => setSecond(e.target.value)}><option value="">None</option>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
         <label>Equipment<select value={equipment} onChange={(e) => setEquipment(e.target.value)}>{EQUIPMENT.map((m) => <option key={m}>{m}</option>)}</select></label>
-        <label>How to do it<input maxLength={300} value={how} onChange={(e) => setHow(e.target.value)} /></label>
+        <label>How to do it<textarea rows={4} maxLength={1500} value={how} onChange={(e) => setHow(e.target.value)} /></label>
         <button className="primary" disabled={!name.trim()}>Save exercise</button>
       </form>
     </Sheet>

@@ -9,7 +9,7 @@ A training log for exactly two people. Each has a private account. The only thin
 ## What it does
 
 - **Your own programs.** Build workouts, put them in order with rest days and phases, and the app opens on the next one. See every day up front, drag days into a new order, mark one off or restart. They are stored only in your account.
-- **A workout builder**, an exercise library with short instructions for every exercise, a calendar, 11 set types, supersets, notes, swaps and personal records.
+- **A workout builder**, an exercise library with a 3D animation and step-by-step instructions for every exercise, a calendar, 11 set types, supersets, notes, swaps and personal records.
 - **A dashboard** with body weight and strength charts, habits, lifetime stats and medals.
 - **Offline first.** Every value is saved on the phone as it is typed and synced when there is a connection.
 - **Two copies of everything.** Logs live on the phone and in the database, including a workout still in progress. You can also download a backup file and bring it back.
@@ -53,4 +53,4 @@ The 1-rep max is an estimate.
 
 ## Built with
 
-React, TypeScript, Vite, Dexie (IndexedDB) and Supabase.
+React, TypeScript, Vite, Dexie (IndexedDB), three.js and Supabase.

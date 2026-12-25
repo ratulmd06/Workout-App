@@ -39,7 +39,7 @@ db_shoulder|press sit db
 machine_shoulder|press sit lever
 lateral|lateral
 cable_lateral|cableLateral
-front_raise|frontRaise db
+front_raise|frontRaise
 rear_fly|pecDeck rear neutral
 bent_rear|rearRaise
 face_pull|facePull
@@ -99,7 +99,7 @@ lateral_machine|lateral bent
 bent_lateral|lateral elbow
 rope_front|frontRaise
 rope_pushdown|pushdown rope
-single_pushdown|pushdown one
+single_pushdown|pushdown one under
 high_row|machineRow high
 chest_tbar|proneRow 35 bar lever
 neutral_pullup|pullup neutral

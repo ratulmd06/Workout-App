@@ -5,7 +5,7 @@ import type { LocalDb } from "../lib/db";
 import { best, type Unit } from "../lib/metrics";
 import { remove, setting } from "../lib/records";
 import { history } from "../lib/session";
-import { nice, Sheet } from "./bits";
+import { nice, Sheet, Steps } from "./bits";
 import { Figure } from "./Figure";
 
 export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; onClose: () => void }) {
@@ -20,7 +20,7 @@ export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; on
     <Sheet title={info.name} onClose={onClose}>
       <p className="muted">{[info.primary, ...info.secondary].filter(Boolean).join(", ")}{info.equipment && `. ${info.equipment}`}</p>
       <Figure move={info.move} name={info.name} muscle={info.primary} />
-      {info.how && <p><b>How to do it.</b> {info.how}</p>}
+      {info.how && <Steps text={info.how} />}
       {data.lifts.length === 0 ? <p>You haven't logged this one yet.</p> : (
         <>
           <p>Best estimated 1-rep max <b>{Math.round(data.record.estMax)} {data.unit}</b>. Heaviest lift <b>{Math.round(data.record.heaviest * 10) / 10} {data.unit}</b>.</p>

@@ -294,3 +294,17 @@ test("shows every day, marks one off, changes the order and restarts", async ({ 
   await page.getByRole("button", { name: /Workout Logs/ }).click();
   await expect(page.locator("details")).toHaveCount(21);
 });
+
+test("shows how to do an exercise with an animation and steps", async ({ page }) => {
+  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByLabel("Search exercises").fill("goblet");
+  await page.getByRole("button", { name: /^Goblet Squat/ }).click();
+  const sheet = page.getByRole("dialog"), figure = sheet.getByRole("button", { name: "Pause the Goblet Squat animation" });
+  await expect(figure.locator("canvas")).toBeVisible();
+  await expect(sheet.getByText("Watch out for")).toBeVisible();
+  await fits(page);
+  await figure.click();
+  await expect(sheet.getByRole("button", { name: "Play the Goblet Squat animation" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("canvas")).toHaveCount(0);
+});

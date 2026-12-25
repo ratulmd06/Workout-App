@@ -543,7 +543,7 @@ const PATTERNS: Record<string, Pattern> = {
       { hips: [0, 1.38, 0.41], lean: 3, look: 0, arm, leg, legR: { at: [0.1, high + 0.093, 0.42], out: 6 } }, { hips: [0, 1.12, 0.26], lean: 18, chest: 12, look: 2, arm, leg, legR: { at: [0.1, 0.42, 0.0], out: 6, pitch: 35 } }], build(g) { g.box([0.6, high, 0.5], [0, high / 2, 0.45], g.wood); g.dumbbells(); } };
   },
   sissy() {
-    const armR: Arm = { up: [0.2, -1, 0.1], fore: [-0.6, 0.6, 0.7], fingers: [-1, 0.3, 0.1], palm: [0, 0, -1], curl: 0.15 };
+    const armR: Arm = { up: [0.25, -1, 0.1], fore: [-0.35, -0.5, 0.7], fingers: [-0.35, -0.5, 0.7], palm: [0, 0, -1], curl: 0.15 };
     const hold: V3 = [0.42, 1.08, 0.14];
     return { lowerFirst: true, view: 50, frames: [{ hips: [0, 1.02, 0.0], lean: 0, look: 0, leg: onBall([0.12, 0.008, 0.12], -28), arm: { grip: hold, thumb: UP, pole: [0.5, -1, -0.3] }, armR }, { hips: [0, 0.66, 0.1], lean: -40, chest: -40, look: -22, leg: { ...onBall([0.12, 0.008, 0.12], -52), knee: AHEAD }, arm: { grip: hold, thumb: UP, pole: [0.5, -1, -0.3] }, armR }], build(g) { g.rod([0.42, 0, 0.14], [0.42, 1.6, 0.14], 0.025); g.box([0.35, 0.03, 0.35], [0.42, 0.015, 0.14]); } };
   },

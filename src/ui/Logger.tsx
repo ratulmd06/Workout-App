@@ -6,9 +6,10 @@ import { toUnit } from "../lib/metrics";
 import { setting } from "../lib/records";
 import { SET_HELP } from "../data/programs";
 import { addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, tickSet, untickSet } from "../lib/session";
-import { Sheet, Targets } from "./bits";
+import { Sheet, Steps, Targets } from "./bits";
 import { PickExercise } from "./Builder";
 import { ExerciseSheet } from "./ExerciseSheet";
+import { Figure } from "./Figure";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -131,13 +132,19 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
   const unit = sets[0].unit;
   const suggested = last ? Math.round(toUnit(last.weight, last.unit, unit) * 2) / 2 : null;
   const [sheet, setSheet] = useState<"more" | "swap" | "info" | null>(null);
+  const [howOpen, setHowOpen] = useState(false);
   const noted = sets.find((s) => s.note) ?? sets.find((s) => s.done_at) ?? sets[0];
   const open = sets.filter((s) => !s.done_at);
   return (
     <section className="exercise" aria-label={info.name}>
       <div className="split"><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
       <Targets reps={sets.map((s) => s.target)} tempo={sets[0].tempo} />
-      {info.how && <details><summary>How to do it</summary><p>{info.how}</p></details>}
+      {(info.how || info.move) && (
+        <details name="how" onToggle={(e) => setHowOpen(e.currentTarget.open)}>
+          <summary>How to do it</summary>
+          {howOpen && <><Figure move={info.move} name={info.name} muscle={info.primary} />{info.how && <Steps text={info.how} />}</>}
+        </details>
+      )}
       <p className="muted">{info.primary}. {last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
       <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} onRecord={onRecord} />)}</ul>
       {noted.note && <p className="muted">Note: {noted.note}</p>}
