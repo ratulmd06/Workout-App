@@ -11,6 +11,7 @@ import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
 import { forToday } from "../lib/today";
 import { BackupReminder } from "./BackupReminder";
+import { WeighReminder } from "./WeighReminder";
 import { Ask, Chips, Icon, Sheet, Stats } from "./bits";
 import { cover, Level, Picture } from "./Picture";
 import { Restart } from "./Restart";
@@ -58,6 +59,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
         <button className="round" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="menu" /></button>
       </div>
       <Streak db={db} />
+      <WeighReminder db={db} />
       <BackupReminder db={db} />
       {draft && (
         <section>

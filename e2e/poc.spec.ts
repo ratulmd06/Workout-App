@@ -63,7 +63,7 @@ test("two people keep separate logs and share only the streak", async ({ page })
   await expect(page.getByText("You: 1 of 4 workouts")).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Synced");
   await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign Out" }).click();
 
   await page.getByRole("button", { name: "Continue as Sam" }).click();
   await expect(page.getByRole("status")).toHaveText("Synced");
