@@ -1,14 +1,16 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { type PointerEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { type Phase, program } from "../data/programs";
 import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
 import { reorder, REST } from "../lib/ownPrograms";
-import { dayFacts, finishedInPlan, nextUp, noteFinishedProgram, type ProgramDay, programDays, span, startPlan } from "../lib/plan";
+import { dayFacts, daysDone, finishedInPlan, nextUp, noteFinishedProgram, type ProgramDay, programDays, programLength, span, startPlan } from "../lib/plan";
 import { setting } from "../lib/records";
 import { markOff, type Plan, startWorkout } from "../lib/session";
 import { Ask, Icon, Sheet, Stats } from "./bits";
+import { cover, Level, Picture, programCover } from "./Picture";
 import { Restart } from "./Restart";
+import { moved, useReorder } from "./useReorder";
 import { WorkoutView } from "./WorkoutView";
 
 const weeksText = ({ weeks: [a, b] }: Phase) => (a === b ? `Week ${a}` : `Weeks ${a}–${b}`);
@@ -50,13 +52,20 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
   };
   const current = next && !next.done && next.phase === phase;
   const pick = (p: Phase) => { setSheet(null); setPhaseAt(prog.phases.indexOf(p)); };
+  const finishedDays = next ? daysDone(prog, next) : 0;
   const cycle = shown.slice(0, phase.moved ? 7 : cycleLength(phase.schedule));
   const equipment = [...new Set(phase.days.flatMap((d) => dayFacts(d).equipment))];
   return (
     <>
-      <div className="pagebar"><button className="round" aria-label="Back" onClick={onBack}><Icon name="back" /></button>
+      <div className="pagebar over"><button className="round" aria-label="Back" onClick={onBack}><Icon name="back" /></button>
         {next && <button className="round" aria-label="Restart" onClick={() => setSheet("restart")}><Icon name="restart" /></button>}</div>
-      <header className="hero">{prog.level && <p className="muted">{prog.level}</p>}<h1>{prog.name}</h1>{prog.about && <p>{prog.about}</p>}<button className="pill" onClick={() => setSheet("phase")}>{phase.name} ›</button></header>
+      <header className="hero">
+        <Picture whole className="wide" exercise={programCover(prog.name, prog.phases.flatMap((p) => p.days))} level={prog.level} />
+        <p className="tags"><Level name={prog.level} /><span className="muted">{programLength(prog)}</span></p>
+        <h1>{prog.name}</h1>{prog.about && <p className="muted">{prog.about}</p>}
+        {next && <div className="progress"><i><b style={{ width: `${(finishedDays / days.length) * 100}%` }} /></i>{finishedDays} of {days.length} days</div>}
+        <button className="pill" onClick={() => setSheet("phase")}>{phase.name} ›</button>
+      </header>
       <Stats items={[[`${span(perWeek)}x`, "Per week"], [phase.weeks[1] - phase.weeks[0] + 1, "Weeks"], [minutes.length ? span(minutes) : "–", "Minutes"]]} />
       <div className="segments" role="group" aria-label="View">
         {(["Overview", "Program"] as const).map((t) => <button key={t} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
@@ -64,7 +73,7 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
       {tab === "Program" ? (
         <>
           {phase.moved && <p className="right"><button className="link" onClick={() => void reorder(db, id, phase.source)}>Reset order</button></p>}
-          <DayList key={phase.source} days={shown} done={done} fixed={last + 1} nextNumber={current ? next.number : null} onOpen={(n) => { setSeen(n); window.scrollTo(0, 0); }}
+          <DayList key={phase.source} days={shown} level={prog.level} done={done} fixed={last + 1} nextNumber={current ? next.number : null} onOpen={(n) => { setSeen(n); window.scrollTo(0, 0); }}
             onMove={(order) => void reorder(db, id, phase.source, order)} />
         </>
       ) : (
@@ -98,40 +107,23 @@ function cycleLength(days: string[]) {
   return days.length;
 }
 
-function DayList({ days, done, fixed, nextNumber, onOpen, onMove }: {
-  days: ProgramDay[]; done: Set<ProgramDay>; fixed: number; nextNumber: number | null; onOpen: (n: number) => void; onMove: (order: string[]) => void;
+function DayList({ days, level, done, fixed, nextNumber, onOpen, onMove }: {
+  days: ProgramDay[]; level?: string; done: Set<ProgramDay>; fixed: number; nextNumber: number | null; onOpen: (n: number) => void; onMove: (order: string[]) => void;
 }) {
-  const list = useRef<HTMLOListElement>(null);
-  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
-  const move = (from: number, to: number) => {
-    if (to < fixed || to >= days.length || from === to) return;
-    const order = days.map((d) => d.day?.id ?? REST);
-    order.splice(to, 0, ...order.splice(from, 1));
-    onMove(order);
-  };
-  const under = (e: PointerEvent) => {
-    const rows = [...(list.current?.children ?? [])];
-    const at = rows.findIndex((r) => e.clientY < r.getBoundingClientRect().bottom);
-    return Math.max(fixed, at < 0 ? rows.length - 1 : at);
-  };
+  const { list, row, grip } = useReorder<HTMLOListElement>(days.length, fixed, (from, to) => onMove(moved(days.map((d) => d.day?.id ?? REST), from, to)));
   return (
     <ol className="days" ref={list}>
       {days.map((d, i) => {
         const facts = d.day && dayFacts(d.day);
-        const mark = drag && drag.from !== drag.to && drag.to === i ? (drag.to > drag.from ? "drop-after" : "drop-before") : "";
-        const tile = <span className="tile">{done.has(d) ? <Icon name="check" /> : <Icon name={d.day ? "lift" : "moon"} />}</span>;
-        const about = <span><b>{d.day?.title ?? "Rest Day"}</b><small>Day {d.number}{facts && ` • ${facts.exercises ? `${facts.minutes} mins` : "No exercises yet"}`}{done.has(d) && " • Done"}</small></span>;
+        const about = <span className="about"><small>Day {d.number}{done.has(d) && " • Done"}</small><b>{d.day?.title ?? "Rest Day"}</b>{facts && <small>{facts.exercises ? `${facts.exercises} exercises, ${facts.minutes} mins` : "No exercises yet"}</small>}</span>;
         return (
-          <li key={d.number} className={`${mark} ${drag?.from === i ? "dragging" : ""}`}>
-            {d.day ? <button className="day" aria-current={d.number === nextNumber ? "step" : undefined} onClick={() => onOpen(d.number)}>{tile}{about}</button> : <div className="day">{tile}{about}</div>}
-            {i >= fixed && (
-              <button className="grip" aria-label={`Move day ${d.number}`}
-                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ from: i, to: i }); }}
-                onPointerMove={(e) => { if (drag) setDrag({ ...drag, to: under(e) }); }}
-                onPointerUp={() => { if (drag) move(drag.from, drag.to); setDrag(null); }}
-                onPointerCancel={() => setDrag(null)}
-                onKeyDown={(e) => { const by = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (by) { e.preventDefault(); move(i, i + by); } }}><Icon name="grip" /></button>
-            )}
+          <li key={d.number} className={row(i)}>
+            {d.day ? (
+              <button className="day" aria-current={d.number === nextNumber ? "step" : undefined} onClick={() => onOpen(d.number)}>
+                <Picture exercise={cover(d.day)} level={level} />{about}{d.number === nextNumber && <em>Next</em>}
+              </button>
+            ) : <div className="day"><span className="tile"><Icon name="moon" /></span>{about}</div>}
+            {i < fixed ? done.has(d) && <span className="ticked"><Icon name="check" /></span> : <button aria-label={`Move day ${d.number}`} {...grip(i)}><Icon name="grip" /></button>}
           </li>
         );
       })}
@@ -145,7 +137,7 @@ function WorkoutPage({ db, at, programId, next, onBack, onDone }: { db: LocalDb;
   const isNext = next !== null && !next.done && next.phase === at.phase && next.number === at.number;
   return (
     <>
-      <WorkoutView db={db} day={day} kicker={`${at.phase.name}, week ${at.week}, day ${at.number}`} programId={isNext ? programId : null} onBack={onBack}
+      <WorkoutView db={db} day={day} kicker={`${at.phase.name}, week ${at.week}, day ${at.number}`} level={program(programId)?.level} programId={isNext ? programId : null} onBack={onBack}
         planned={{ title: day.title, programId, level: "Intermediate", dayId: day.id }}
         note={isNext ? undefined : next ? "This isn't your next day, so it's logged as an extra workout and your program stays where it is." : "Start the program first if you want it to keep track of your days."}
         action={<button disabled={!isNext} onClick={() => setAsking(true)}><Icon name="check" />Mark Off</button>} />

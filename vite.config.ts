@@ -8,6 +8,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // The pictures are kept on the phone too, so lists look the same offline.
+      workbox: { globPatterns: ["**/*.{js,css,html,webp}"] },
       includeAssets: ["icon.svg", "icon-180.png"],
       manifest: {
         name: "Workout App", short_name: "Workout", display: "standalone", start_url: ".",
@@ -20,5 +22,6 @@ export default defineConfig({
       },
     }),
   ],
+  build: { assetsInlineLimit: (file) => (file.endsWith(".webp") ? false : undefined) },
   test: { include: ["src/**/*.test.ts"] },
 });

@@ -14,7 +14,7 @@ export const DEMO_PEOPLE = [
   { id: "demo-alex", name: "Alex", email: "alex@example.com" },
   { id: "demo-sam", name: "Sam", email: "sam@example.com" },
 ];
-const KEY = "demo-cloud-5";
+const KEY = "demo-cloud-6";
 const SESSION = "demo-session";
 
 /** A sample program for the made-up people. Real accounts start with none. */
@@ -37,7 +37,7 @@ const ON_DEMAND = [
   { id: "sample-hotel", title: "Hotel Room Circuit", exercises: [held("A", "jump_squat", 3, 30, 30), held("B", "pushup", 3, 40, 40), held("C", "ab_wheel", 3, 30, 30)], onDemand: { level: "Beginner", order: 1, tags: ["Under 40 min", "Light Equipment"], about: "No gym, no problem." } },
   { id: "sample-arms", title: "Quick Arms", exercises: [lift("A", "close_bench", 3, [8, 10], 90), lift("B", "incline_curl", 3, [10, 12], 60), lift("C", "rope_pushdown", 3, [12, 15], 45), lift("D", "hammer", 3, [12, 15], 45)], onDemand: { level: "Intermediate", order: 2, tags: ["Arms", "Under 40 min"] } },
 ];
-const SAMPLE_PROGRAM = { name: "Sample Split", group: "Physique", rounds: 4, days: ["sample-push-a", "sample-pull-a", "rest", "sample-legs-a", "sample-push-b", "rest", "rest"] };
+const SAMPLE_PROGRAM = { name: "Sample Split", level: "Intermediate", group: "Physique", rounds: 4, days: ["sample-push-a", "sample-pull-a", "rest", "sample-legs-a", "sample-push-b", "rest", "rest"] };
 
 function seed(): Store {
   const store: Store = { workouts: [], sets: [], records: [], people: Object.fromEntries(DEMO_PEOPLE.map((p) => [p.id, { name: p.name, goal: 4 }])) };

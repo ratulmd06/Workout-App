@@ -1,19 +1,18 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { program } from "../data/programs";
-import { localDate, weekStart } from "../lib/dates";
+import { localDate } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
-import type { Me } from "../lib/cloud";
 import type { Unit } from "../lib/metrics";
 import { clearDraft, findDraft, resumeDraft } from "../lib/draft";
 import { ownPrograms } from "../lib/ownPrograms";
 import { dayFacts, finishedInPlan, nextUp, plannedDay, type ProgramDay, programDays } from "../lib/plan";
 import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
-import { sharedStreak } from "../lib/streak";
-import type { SharedInfo } from "../lib/sync";
 import { Chips, Icon, Sheet, Stats } from "./bits";
+import { cover, Level, Picture } from "./Picture";
 import { Restart } from "./Restart";
+import { Streak } from "./Streak";
 import type { GoTo } from "./Train";
 
 export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, at?: ProgramDay) => void; onGo: GoTo }) {
@@ -22,33 +21,24 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
   const [week, setWeek] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const today = localDate();
-  const monday = weekStart(today);
   const data = useLiveQuery(async () => {
     const plan = await setting<Plan | null>(db, "plan", null);
-    const shared = await db.get<SharedInfo>("shared", { weeks: [], partner: null });
     const done = await db.workouts.filter((w) => w.finished_at !== null && !w.deleted).toArray();
     const todays = await onDay(db, "planned", today);
     return {
-      plan, shared, todays,
+      plan, todays,
       hasPrograms: (await ownPrograms(db)).length > 0,
       draft: await findDraft(db),
-      goal: (await db.get<Me>("me", { name: "", goal: 4 })).goal,
       unit: await setting<Unit>(db, "unit", "lb"),
       trainedToday: done.some((w) => w.local_date === today),
-      thisWeek: done.filter((w) => w.local_date >= monday).length,
       planned: plan ? await finishedInPlan(db, plan) : 0,
     };
-  }, [db, monday, today]);
+  }, [db, today]);
   if (!data) return null;
-  const { hasPrograms, draft, plan, shared, thisWeek, planned, goal, unit, todays, trainedToday } = data;
-  // This phone knows my own week before the server does.
-  const weeks = shared.weeks.map((w) => w.week_start === monday ? { ...w, me_hit: w.me_hit || thisWeek >= goal } : w);
-  const streak = sharedStreak(weeks, monday);
-  const partner = shared.partner ?? "Your partner";
+  const { hasPrograms, draft, plan, planned, unit, todays, trainedToday } = data;
   const prog = plan ? program(plan.programId) : undefined;
   const next = plan && prog ? nextUp(prog, planned) : null;
 
-  const left = Math.max(0, goal - thisWeek);
   const days = prog ? programDays(prog) : [];
   const nextIndex = next ? days.findIndex((d) => d.phase === next.phase && d.number === next.number) : -1;
   const lastWeek = days.at(-1)?.week ?? 1;
@@ -62,15 +52,10 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
   return (
     <>
       <div className="homebar">
-        {prog && next ? <button className="link" onClick={() => onOpen(prog.id)}><b>{prog.name} ›</b><span>{next.phase.name}</span></button> : <b>Workout</b>}
+        {prog && next ? <button className="link" onClick={() => onOpen(prog.id)}><b>{prog.name} ›</b><span>{next.phase.name}, week {next.week}</span></button> : <b>Workout</b>}
         <button className="round" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="menu" /></button>
       </div>
-      <section className="streak" aria-label="Shared streak">
-        <p className="split"><b>{streak.current} {streak.current === 1 ? "week" : "weeks"} together</b><span className="muted">{partner}: {streak.week.partner_hit ? "goal hit" : "not there yet"}</span></p>
-        <p className="muted">You: {Math.min(thisWeek, goal)} of {goal} workouts. {left === 0 ? "Goal hit." : `${left} more to go.`}</p>
-        <div className="weekbar" role="img" aria-label={`${Math.min(thisWeek, goal)} of ${goal} workouts this week`}>{Array.from({ length: goal }, (_, i) => <i key={i} className={i < thisWeek ? "on" : ""} />)}</div>
-        <p className="muted">Best {streak.longest}. {streak.freezes} {streak.freezes === 1 ? "freeze" : "freezes"} left for a missed week.</p>
-      </section>
+      <Streak db={db} />
       {draft && (
         <section>
           <h1>Unfinished: {draft.workout.title}</h1>
@@ -100,7 +85,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
           </ol>
           {next.done && picked === null && week === null ? (
             <section className="today"><h1>Program complete</h1><p className="muted">Every day of {prog.name} is done.</p><button className="primary" onClick={() => onGo("programs")}>Pick the next program</button></section>
-          ) : chosen && <Today at={chosen} isNext={!next.done && days.indexOf(chosen) === nextIndex} onView={() => onOpen(prog.id, chosen)} onStart={() => startWorkout(db, next.day, prog.id, unit)} />}
+          ) : chosen && <Today at={chosen} level={prog.level} isNext={!next.done && days.indexOf(chosen) === nextIndex} onView={() => onOpen(prog.id, chosen)} onStart={() => startWorkout(db, next.day, prog.id, unit)} />}
         </>
       ) : (
         <section>
@@ -131,12 +116,12 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
   );
 }
 
-function Today({ at, isNext, onView, onStart }: { at: ProgramDay; isNext: boolean; onView: () => void; onStart: () => void }) {
+function Today({ at, level, isNext, onView, onStart }: { at: ProgramDay; level?: string; isNext: boolean; onView: () => void; onStart: () => void }) {
   if (!at.day) return <section className="today"><div className="art"><Icon name="moon" /></div><h1>Rest Day</h1><p className="muted">Day {at.number}. Nothing to log.</p></section>;
   const facts = dayFacts(at.day);
   return (
     <section className="today" aria-label="Workout of the day">
-      <div className="art"><Icon name="lift" /></div>
+      <Picture whole className="wide" exercise={cover(at.day)} level={level}><Level name={level} /></Picture>
       <h1>{at.day.title}</h1>
       <Chips items={facts.muscles} />
       {facts.exercises ? <Stats items={[[facts.exercises, "Exercises"], [facts.sets, "Sets"], [facts.minutes, "Minutes"]]} /> : <p className="muted">No exercises yet.</p>}

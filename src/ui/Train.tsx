@@ -15,15 +15,17 @@ import { ExerciseSheet } from "./ExerciseSheet";
 import { History } from "./History";
 import { Home } from "./Home";
 import { OnDemand } from "./OnDemand";
+import { Picture } from "./Picture";
 import { ProgramPage } from "./Program";
 import { Programs } from "./Programs";
 
 type View = "home" | "programs" | "program" | "ondemand" | "logs" | "library" | "builder" | "calendar";
-const PAGES: [View, string, string][] = [
-  ["ondemand", "On Demand", "Single workouts for any day"],
-  ["logs", "Workout Logs", "Your past workouts"],
-  ["library", "Exercise Library", "Search by muscle or equipment"],
-  ["builder", "Workout Builder", "Make your own workouts"],
+/** View, name, hint, and the exercise in its picture. */
+const PAGES: [View, string, string, string][] = [
+  ["programs", "Structured Programs", "Weeks of training, day by day", "pullup"],
+  ["ondemand", "On Demand", "Single workouts for any day", "split_squat"],
+  ["library", "Exercise Library", "Search by muscle or equipment", "lateral"],
+  ["builder", "Workout Builder", "Make your own workouts", "curl"],
 ];
 
 export function WorkoutTab({ db }: { db: LocalDb }) {
@@ -41,7 +43,8 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
   if (view === "home") return (
     <>
       <Home db={db} onOpen={openProgram} onGo={go} />
-      <ul className="rows links">{PAGES.map(([v, name, hint]) => <li key={v}><button onClick={() => go(v)}><b>{name}</b><span>{hint}</span></button></li>)}</ul>
+      <ul className="pages">{PAGES.map(([v, name, hint, exercise]) => <li key={v}><button onClick={() => go(v)}><Picture whole exercise={exercise} /><b>{name}</b><span>{hint}</span></button></li>)}</ul>
+      <ul className="rows links"><li><button onClick={() => go("logs")}><b>Workout Logs</b><span>Your past workouts</span></button></li></ul>
     </>
   );
   return (

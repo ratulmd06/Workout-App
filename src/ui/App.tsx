@@ -12,8 +12,8 @@ import { ownPrograms, toProgram } from "../lib/ownPrograms";
 import { all, type CustomExercise, setSetting } from "../lib/records";
 import { active } from "../lib/session";
 import { sync, unsent } from "../lib/sync";
+import { Dashboard } from "./Dashboard";
 import { Logger } from "./Logger";
-import { Progress } from "./Progress";
 import { WorkoutTab } from "./Train";
 import { Trouble } from "./Trouble";
 import { You } from "./You";
@@ -136,7 +136,7 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
       <main>
         <Trouble key={tab} db={db}>
         {tab === "Workout" && <WorkoutTab db={db} />}
-        {tab === "Dashboard" && <Progress db={db} />}
+        {tab === "Dashboard" && <Dashboard db={db} onProgram={() => setTab("Workout")} />}
         {tab === "More" && <You db={db} cloud={cloud} onSync={runSync} onSignOut={onSignOut} />}
         </Trouble>
       </main>

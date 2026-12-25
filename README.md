@@ -2,7 +2,7 @@
 
 A training log for exactly two people. Each has a private account. The only thing they share is a streak that grows when both hit their weekly goal.
 
-![Today, a program and the set logger](docs/screens.png)
+![Today, on-demand workouts, a workout and the dashboard](docs/screens.png)
 
 **[Try the demo](https://ratulmd06.github.io/Workout-App/?demo)** with two made-up people. Nothing you enter leaves your browser.
 
@@ -11,7 +11,8 @@ A training log for exactly two people. Each has a private account. The only thin
 - **Your own programs.** Rest days and phases included, and the app opens on the next workout. See every day up front, drag days into a new order, mark one off or restart. A program can't be deleted, and changes made during a workout count for that day only. They are stored only in your account.
 - **On-demand workouts.** Single sessions, warm-ups and stretches for any day, with tabs by type and favorites. Timed holds have their own timer.
 - **A workout builder**, an exercise library with a 3D animation and step-by-step instructions for every exercise, a calendar, 11 set types, supersets, notes, swaps and personal records.
-- **A dashboard** with body weight and strength charts, habits, lifetime stats and medals.
+- **A picture for everything.** Programs, workouts and exercises show a still of the same 3D figure that is in the animations, with a glow and a badge in the color of the level. `tools/pictures` draws them.
+- **A dashboard** with the active program, body weight, habits, personal records, sets per muscle, lifetime stats and medals. Drag the parts into your own order or switch them off.
 - **Offline first.** Every value is saved on the phone as it is typed and synced when there is a connection.
 - **Two copies of everything.** Logs live on the phone and in the database, including a workout still in progress. You can also download a backup file and bring it back.
 - **A rest timer that keeps time.** It stores when the rest ends, so locking the phone doesn't stop it. It beeps while the app is open, but can't alert you while it is closed.

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { exerciseName } from "../data/exercises";
 import { isTimed, type PlannedExercise, targetText } from "../data/programs";
+import { Picture } from "./Picture";
 
 export function Sheet({ title, side, onClose, children }: { title: string; /** Slides in from the right, for menus. */ side?: boolean; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -58,7 +59,7 @@ export const Targets = ({ reps, tempo }: { reps: string[]; tempo?: string }) => 
   </div>
 );
 /** Exercises by series: A on its own, B1 and B2 as a superset. */
-export function ExerciseList({ exercises, onInfo }: { exercises: PlannedExercise[]; onInfo?: (id: string) => void }) {
+export function ExerciseList({ exercises, level, onInfo }: { exercises: PlannedExercise[]; level?: string; onInfo?: (id: string) => void }) {
   const groups: PlannedExercise[][] = [];
   for (const e of exercises) {
     const last = groups.at(-1);
@@ -71,6 +72,7 @@ export function ExerciseList({ exercises, onInfo }: { exercises: PlannedExercise
           <p className="split series"><span>{group.map((e) => e.series).join("/")} series</span>{group.length > 1 && <em>{["Superset", "Tri-set"][group.length - 2] ?? "Giant set"}</em>}</p>
           <ul>{group.map((e, i) => (
             <li key={i}>
+              <Picture exercise={e.exerciseId} level={level} />
               <div><h3>{group.length > 1 && <b>{e.series} </b>}{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((x) => targetText(x))} tempo={e.tempo} /></div>
               {onInfo && <button className="more" aria-label={`About ${exerciseName(e.exerciseId)}`} onClick={() => onInfo(e.exerciseId)}>⋯</button>}
             </li>
@@ -85,6 +87,7 @@ const PATHS = {
   star: "M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z",
   menu: "M4 7h16M8 12h12M4 17h16", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", restart: "M4 5v5h5M4.6 10a8 8 0 1 1-.4 4", check: "M5 12.5l4.5 4.5L19 7.5",
   lift: "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", date: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4", clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
 };
 export const Icon = ({ name }: { name: keyof typeof PATHS | "moon" }) => (

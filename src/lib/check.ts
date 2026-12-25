@@ -36,6 +36,7 @@ function goodSetting(id: string, v: unknown): boolean {
     case "setting:body": return v === null || (obj(v) && text(v.sex, v.birth, v.activity, v.goal) && numbers(v.heightCm));
     case "setting:macros": return v === null || (obj(v) && numbers(v.kcal, v.protein, v.carbs, v.fat));
     case "setting:finishedPrograms": case "setting:favorites": return list(v, (x) => text(x));
+    case "setting:dashboard": return obj(v) && list(v.order, (x) => text(x)) && list(v.off, (x) => text(x));
     case "setting:unit": return unit(v);
     default: return true;
   }

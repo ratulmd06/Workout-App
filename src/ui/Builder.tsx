@@ -4,6 +4,7 @@ import { type SetType, SET_NAMES, targetText } from "../data/programs";
 import type { LocalDb } from "../lib/db";
 import { type Rec, type Routine, save } from "../lib/records";
 import { Sheet } from "./bits";
+import { Picture } from "./Picture";
 
 interface DraftSet { type: SetType; reps: string; rest: string }
 interface Draft { exerciseId: string; tempo: string; joined: boolean; sets: DraftSet[] }
@@ -111,7 +112,7 @@ export function useFilter() {
   return { list, controls };
 }
 export const Rows = ({ list, onPick }: { list: Exercise[]; onPick: (id: string) => void }) => (
-  <ul className="rows">{list.map((e) => <li key={e.id}><button onClick={() => onPick(e.id)}><b>{e.name}</b><span>{[e.primary, ...e.secondary].join(", ")}. {e.equipment}</span></button></li>)}</ul>
+  <ul className="rows pictured">{list.map((e) => <li key={e.id}><button onClick={() => onPick(e.id)}><Picture exercise={e.id} /><b>{e.name}</b><span>{[e.primary, ...e.secondary].join(", ")}. {e.equipment}</span></button></li>)}</ul>
 );
 
 export function PickExercise({ onPick, onClose }: { onPick: (id: string) => void; onClose: () => void }) {

@@ -106,7 +106,7 @@ test("a workout in progress comes back after the phone's data is wiped", async (
   const card = page.getByRole("region").first();
   await card.getByLabel("Set 1 weight").fill("40");
   await card.getByRole("button", { name: "Set 1 done" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-5")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-5")!)), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-6")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-6")!)), { timeout: 10000 }).toBe(true);
   await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
   await page.reload();
   await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
@@ -318,4 +318,53 @@ test("shows how to do an exercise with an animation and steps", async ({ page })
   await expect(sheet.getByRole("button", { name: "Play the Goblet Squat animation" })).toBeVisible();
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(page.locator("canvas")).toHaveCount(0);
+});
+
+test("keeps the dashboard the way it was arranged, and opens the pages behind it", async ({ page }) => {
+  const parts = () => page.locator(".dashboard > div:not(.split)");
+  await tab(page, "Dashboard");
+  await expect(parts()).toHaveCount(8);
+  await expect(page.getByRole("button", { name: /^Active program: Sample Split, 0 of 28/ })).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: "Customize" }).click();
+  await page.getByRole("switch", { name: "Habits" }).click();
+  await expect(page.getByRole("switch", { name: "Habits" })).not.toBeChecked();
+  await page.getByRole("button", { name: "Move Bodyweight" }).press("ArrowUp");
+  await expect(page.locator(".parts li").nth(1)).toContainText("Bodyweight");
+  const from = (await page.getByRole("button", { name: "Move Sets per Muscle" }).boundingBox())!;
+  const to = (await page.getByRole("button", { name: "Move Active Program" }).boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 20, to.y + 20, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator(".parts li").first()).toContainText("Sets per Muscle");
+  await fits(page);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("status")).toHaveText("Synced");
+  await page.reload();
+  await tab(page, "Dashboard");
+  await expect(parts()).toHaveCount(7);
+  await expect(parts().first()).toContainText("Sets per Muscle");
+  await expect(parts().nth(2)).toContainText("Bodyweight");
+  await page.getByRole("button", { name: /^Back Squat/ }).click();
+  await expect(page.getByLabel("Exercise")).toHaveValue("squat");
+  await fits(page);
+  await page.getByRole("button", { name: "‹ Dashboard" }).click();
+  await page.getByRole("button", { name: "See all: Bodyweight" }).click();
+  await page.getByRole("button", { name: /^Delete weigh-in/ }).first().click();
+  await expect(page.getByRole("button", { name: /^Delete weigh-in/ })).toHaveCount(11);
+  await fits(page);
+  await page.getByRole("button", { name: "‹ Dashboard" }).click();
+  await page.getByRole("button", { name: "See all: Achievements" }).click();
+  await expect(page.locator(".medals li")).toHaveCount(19);
+});
+
+test("shows a picture for every exercise, and a badge for the level", async ({ page }) => {
+  await expect(page.locator(".today .level")).toHaveText("Intermediate");
+  await page.getByRole("button", { name: /^On Demand/ }).click();
+  await expect(page.locator(".cards .level")).toHaveText(["Beginner", "Intermediate"]);
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await expect(page.locator(".pictured li")).toHaveCount(112);
+  await expect(page.locator(".pictured li img")).toHaveCount(112);
 });

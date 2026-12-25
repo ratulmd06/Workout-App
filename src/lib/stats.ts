@@ -47,6 +47,16 @@ export function facts(workouts: WorkoutRow[], sets: SetRow[], weighDays: string[
   };
 }
 
+/** Map.groupBy, which older iPhones don't have. */
+export function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item), group = groups.get(key);
+    if (group) group.push(item); else groups.set(key, [item]);
+  }
+  return groups;
+}
+
 export interface Medal { id: string; name: string; how: string; xp: number; need: number; have: (f: Facts) => number }
 const count = (n: number, name: string, xp: number): Medal => ({ id: `w${n}`, name, how: n === 1 ? "Finish your first workout" : `Finish ${n} workouts`, xp, need: n, have: (f) => f.workouts });
 export const MEDALS: Medal[] = [
@@ -67,3 +77,30 @@ export const MEDALS: Medal[] = [
 export const xp = (f: Facts) => MEDALS.reduce((n, m) => n + (m.have(f) >= m.need ? m.xp : 0), 0);
 
 export const show = (weight: number, from: Unit, to: Unit) => Math.round(toUnit(weight, from, to) * 10) / 10;
+
+/** Working sets per main muscle since a day, most first. Holds count, warm-ups don't. */
+export function setsPerMuscle(workouts: WorkoutRow[], sets: SetRow[], since: string, muscleOf: (exerciseId: string) => string): [string, number][] {
+  const recent = new Set(workouts.filter((w) => w.local_date >= since).map((w) => w.id));
+  const count = new Map<string, number>();
+  for (const s of sets) {
+    const muscle = muscleOf(s.exercise_id);
+    if (muscle && s.set_type !== "WRM" && recent.has(s.workout_id)) count.set(muscle, (count.get(muscle) ?? 0) + 1);
+  }
+  return [...count].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
+}
+
+export interface Top { exerciseId: string; day: string; estMax: number; /** How much it beat the best of earlier days by. Null the first time. */ gain: number | null }
+/** The best estimated 1-rep max of every lift and the day it was set, newest first. */
+export function topLifts(workouts: WorkoutRow[], sets: SetRow[], unit: Unit): Top[] {
+  const dayOf = new Map(workouts.map((w) => [w.id, w.local_date]));
+  const byLift = groupBy(sets.filter(isLift), (s) => s.exercise_id);
+  return [...byLift].flatMap(([exerciseId, rows]) => {
+    const days = [...groupBy(rows, (s) => dayOf.get(s.workout_id)!)].sort(([a], [b]) => a.localeCompare(b));
+    let top: Top | null = null;
+    for (const [day, lifts] of days) {
+      const { estMax } = best(lifts.map(toLift), unit);
+      if (estMax > (top?.estMax ?? 0) + 0.01) top = { exerciseId, day, estMax, gain: top && estMax - top.estMax };
+    }
+    return top ? [top] : [];
+  }).sort((a, b) => b.day.localeCompare(a.day) || b.estMax - a.estMax);
+}

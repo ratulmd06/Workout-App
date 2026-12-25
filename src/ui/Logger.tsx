@@ -10,6 +10,7 @@ import { Sheet, Steps, Targets } from "./bits";
 import { PickExercise } from "./Builder";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { Figure } from "./Figure";
+import { Picture } from "./Picture";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -141,7 +142,7 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
   const open = sets.filter((s) => !s.done_at);
   return (
     <section className="exercise" aria-label={info.name}>
-      <div className="split"><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
+      <div className="split"><Picture exercise={info.id} /><h2><b>{sets[0].series}</b> {info.name}</h2><button aria-label={`Options for ${info.name}`} onClick={() => setSheet("more")}>⋯</button></div>
       <Targets reps={sets.map((s) => s.target)} tempo={sets[0].tempo} />
       {(info.how || info.move) && (
         <details name="how" onToggle={(e) => setHowOpen(e.currentTarget.open)}>

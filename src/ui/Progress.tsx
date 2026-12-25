@@ -7,14 +7,13 @@ import type { LocalDb } from "../lib/db";
 import { best, type Unit } from "../lib/metrics";
 import { all, type Rec, remove, save, setting } from "../lib/records";
 import type { Me } from "../lib/cloud";
-import { facts, MEDALS, show, toLift, xp } from "../lib/stats";
+import { facts, groupBy, MEDALS, show, toLift, type Top, topLifts, xp } from "../lib/stats";
 import { Choice, nice, num, Sheet } from "./bits";
 import { Chart } from "./Chart";
+import { Picture } from "./Picture";
 
 const RANGES = [["7", "1W"], ["30", "1M"], ["91", "3M"], ["182", "6M"], ["365", "1Y"], ["all", "All"]] as const;
 type Range = (typeof RANGES)[number][0];
-
-export function Progress({ db }: { db: LocalDb }) { return <Overview db={db} />; }
 
 export function useFacts(db: LocalDb) {
   return useLiveQuery(async () => {
@@ -30,70 +29,67 @@ export function useFacts(db: LocalDb) {
   }, [db]);
 }
 
-function Overview({ db }: { db: LocalDb }) {
-  const data = useFacts(db);
+type Data = NonNullable<ReturnType<typeof useFacts>>;
+/** Every weigh-in, as a chart and a list. */
+export function Weight({ db, data: { weighs, unit }, onWeigh }: { db: LocalDb; data: Data; onWeigh: () => void }) {
   const [range, setRange] = useState<Range>("91");
-  const [weighing, setWeighing] = useState(false);
-  const [lift, setLift] = useState("");
-  const today = localDate();
-  if (!data) return null;
-  const { workouts, sets, weighs, unit, facts: f } = data;
-  const from = range === "all" ? "" : addDays(today, -Number(range));
+  const from = range === "all" ? "" : addDays(localDate(), -Number(range));
   const shown = weighs.filter((w) => w.day! >= from);
   const w = (r: Rec<"weigh">) => show(r.data.weight, r.data.unit, unit);
   const change = shown.length > 1 ? Math.round((w(shown.at(-1)!) - w(shown[0])) * 10) / 10 : 0;
-  const lifts = [...new Set(sets.filter(isLift).map((s) => s.exercise_id))].sort((a, b) => exerciseName(a).localeCompare(exerciseName(b)));
-  const chosen = lift || lifts[0];
-  const dayOf = new Map(workouts.map((x) => [x.id, x.local_date]));
-  const perDay = new Map<string, typeof sets>();
-  for (const s of sets) if (s.exercise_id === chosen && isLift(s)) perDay.set(dayOf.get(s.workout_id)!, [...(perDay.get(dayOf.get(s.workout_id)!) ?? []), s]);
-  const maxes = [...perDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, rows]) => ({ day, value: Math.round(best(rows.map(toLift), unit).estMax) })).filter((p) => p.value > 0);
-  const record = best(sets.filter((s) => s.exercise_id === chosen && isLift(s)).map(toLift), unit);
-  const month = workouts.filter((x) => x.local_date > addDays(today, -30));
   return (
-    <>
-      <section>
-        <div className="split"><h1>Bodyweight</h1><button onClick={() => setWeighing(true)}>Weigh In</button></div>
-        {weighs.length === 0 ? <p className="muted">Your chart starts with the first weigh-in.</p> : (
-          <>
-            <p className="big">{w(weighs.at(-1)!)} <small>{unit}, {nice(weighs.at(-1)!.day!)}</small></p>
-            <Choice label="Range" value={range} onChange={setRange} options={RANGES} />
-            <Chart label="Body weight" unit={unit} points={shown.map((r) => ({ day: r.day!, value: w(r) }))} />
-            {shown.length > 1 && <p className="muted">{change === 0 ? "No change" : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} ${unit}`} since {nice(shown[0].day!)}</p>}
-            <details><summary>Entries</summary><ol className="plain">{[...weighs].reverse().map((r) => <li key={r.id}>{nice(r.day!)}<span>{w(r)} {unit}</span>
-              <button className="link danger" aria-label={`Delete weigh-in of ${nice(r.day!)}`} onClick={() => remove(db, r.id)}>Delete</button></li>)}</ol></details>
-          </>
-        )}
-      </section>
-      <section>
-        <h1>Habits</h1>
-        <Dots name="Workouts Completed" days={workouts.map((x) => x.local_date)} today={today} />
-        <Dots name="Weigh-Ins" days={weighs.map((r) => r.day!)} today={today} />
-      </section>
-      <section>
-        <h1>Personal Records</h1>
-        {lifts.length === 0 ? <p className="muted">Log a workout to see your estimated 1-rep max.</p> : (
-          <>
-            <select aria-label="Exercise" value={chosen} onChange={(e) => setLift(e.target.value)}>{lifts.map((l) => <option key={l} value={l}>{exerciseName(l)}</option>)}</select>
-            <Chart label={`Estimated 1-rep max, ${exerciseName(chosen)}`} unit={unit} points={maxes} />
-            <p className="muted">Best estimated 1-rep max {Math.round(record.estMax)} {unit}. Heaviest lift {Math.round(record.heaviest * 10) / 10} {unit}.</p>
-          </>
-        )}
-      </section>
-      <section>
-        <h1>Lifetime Stats</h1>
-        <dl className="totals">
-          <div><dt>Workouts Completed</dt><dd>{f.workouts}</dd></div>
-          <div><dt>Total Volume, {unit}</dt><dd>{Math.round(show(f.volumeLb, "lb", unit)).toLocaleString()}</dd></div>
-          <div><dt>Time Trained, hours</dt><dd>{Math.round(f.seconds / 360) / 10}</dd></div>
-          <div><dt>Avg Workouts a week, last 30 days</dt><dd>{Math.round((month.length / 30) * 70) / 10}</dd></div>
-          <div><dt>Programs Completed</dt><dd>{f.programs}</dd></div>
-        </dl>
-      </section>
-      {weighing && <WeighIn db={db} unit={unit} onClose={() => setWeighing(false)} />}
-    </>
+    <section>
+      <div className="split"><h1>Bodyweight</h1><button onClick={onWeigh}>Weigh In</button></div>
+      {weighs.length === 0 ? <p className="muted">Your chart starts with the first weigh-in.</p> : (
+        <>
+          <p className="big">{w(weighs.at(-1)!)} <small>{unit}, {nice(weighs.at(-1)!.day!)}</small></p>
+          <Choice label="Range" value={range} onChange={setRange} options={RANGES} />
+          <Chart label="Body weight" unit={unit} points={shown.map((r) => ({ day: r.day!, value: w(r) }))} />
+          {shown.length > 1 && <p className="muted">{change === 0 ? "No change" : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} ${unit}`} since {nice(shown[0].day!)}</p>}
+          <h2>Entries</h2>
+          <ol className="plain">{[...weighs].reverse().map((r) => <li key={r.id}>{nice(r.day!)}<span>{w(r)} {unit}</span>
+            <button className="link danger" aria-label={`Delete weigh-in of ${nice(r.day!)}`} onClick={() => remove(db, r.id)}>Delete</button></li>)}</ol>
+        </>
+      )}
+    </section>
   );
 }
+
+/** The estimated 1-rep max of one lift over time, and the best of every lift. */
+export function Records({ data: { workouts, sets, unit }, start }: { data: Data; /** The lift to open with. */ start?: string }) {
+  const [lift, setLift] = useState(start);
+  const tops = topLifts(workouts, sets, unit);
+  const chosen = lift ?? tops[0]?.exerciseId;
+  const dayOf = new Map(workouts.map((x) => [x.id, x.local_date]));
+  const own = sets.filter((s) => s.exercise_id === chosen && isLift(s));
+  const maxes = [...groupBy(own, (s) => dayOf.get(s.workout_id)!)].sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, rows]) => ({ day, value: Math.round(best(rows.map(toLift), unit).estMax) })).filter((p) => p.value > 0);
+  const record = best(own.map(toLift), unit);
+  return (
+    <section>
+      <h1>Personal Records</h1>
+      {!chosen ? <p className="muted">Log a workout to see your estimated 1-rep max.</p> : (
+        <>
+          <select aria-label="Exercise" value={chosen} onChange={(e) => setLift(e.target.value)}>
+            {tops.map((t) => [t.exerciseId, exerciseName(t.exerciseId)]).sort(([, a], [, b]) => a.localeCompare(b)).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          <Chart label={`Estimated 1-rep max, ${exerciseName(chosen)}`} unit={unit} points={maxes} />
+          <p className="muted">Best estimated 1-rep max {Math.round(record.estMax)} {unit}. Heaviest lift {Math.round(record.heaviest * 10) / 10} {unit}.</p>
+          <h2>All lifts, newest record first</h2>
+          <TopList tops={tops} unit={unit} onPick={(id) => { setLift(id); window.scrollTo(0, 0); }} />
+        </>
+      )}
+    </section>
+  );
+}
+export const TopList = ({ tops, unit, onPick }: { tops: Top[]; unit: Unit; onPick: (id: string) => void }) => (
+  <ul className="tops">{tops.map((t) => (
+    <li key={t.exerciseId}><button onClick={() => onPick(t.exerciseId)}>
+      <Picture exercise={t.exerciseId} />
+      <span className="about"><b>{exerciseName(t.exerciseId)}</b><small>{t.gain === null ? "First logged" : `Up ${Math.round(t.gain * 10) / 10} ${unit}`}, {nice(t.day, { month: "short", day: "numeric" })}</small></span>
+      <strong>{Math.round(t.estMax)} {unit}</strong>
+    </button></li>
+  ))}</ul>
+);
 
 export function WeighIn({ db, unit, onClose }: { db: LocalDb; unit: Unit; onClose: () => void }) {
   const today = localDate();
@@ -115,13 +111,6 @@ export function WeighIn({ db, unit, onClose }: { db: LocalDb; unit: Unit; onClos
       </form>
     </Sheet>
   );
-}
-
-function Dots({ name, days, today }: { name: string; days: string[]; today: string }) {
-  const set = new Set(days);
-  const list = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29));
-  const n = list.filter((d) => set.has(d)).length;
-  return <div className="dots"><p>{name}<span>{n} of 30 days</span></p><div role="img" aria-label={`${name}: ${n} of the last 30 days`}>{list.map((d) => <i key={d} className={set.has(d) ? "on" : ""} title={nice(d)} />)}</div></div>;
 }
 
 export function Medals({ db }: { db: LocalDb }) {

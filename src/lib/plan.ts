@@ -18,6 +18,14 @@ export function nextUp(p: Program, finished: number): NextUp {
   return { ...workouts[Math.min(finished, workouts.length - 1)], done: finished >= workouts.length };
 }
 
+/** Days behind you, rest days included. */
+export const daysDone = (p: Program, next: NextUp) => next.done ? programDays(p).length : programDays(p).findIndex((d) => d.phase === next.phase && d.number === next.number);
+
+export function programLength(p: Program): string {
+  const weeks = p.phases.at(-1)!.weeks[1];
+  return `${weeks} ${weeks === 1 ? "week" : "weeks"}${p.phases.length > 1 ? `, ${p.phases.length} phases` : ""}`;
+}
+
 /** Starts from the first day, or from the first day of a phase. Finished workouts stay in the logs. */
 export async function startPlan(db: LocalDb, p: Program, phase = p.phases[0]) {
   const skip = programDays(p).filter((d) => d.day && p.phases.indexOf(d.phase) < p.phases.indexOf(phase)).length;
