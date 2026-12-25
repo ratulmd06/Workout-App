@@ -56,7 +56,7 @@ export function ExerciseList({ exercises, onInfo }: { exercises: PlannedExercise
     <div className="lifts">
       {groups.map((group, g) => (
         <section key={g}>
-          <p className="split series"><span>{group.map((e) => e.series).join("/")} series</span>{group.length > 1 && <em>Superset</em>}</p>
+          <p className="split series"><span>{group.map((e) => e.series).join("/")} series</span>{group.length > 1 && <em>{["Superset", "Tri-set"][group.length - 2] ?? "Giant set"}</em>}</p>
           <ul>{group.map((e, i) => (
             <li key={i}>
               <div><h3>{group.length > 1 && <b>{e.series} </b>}{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((x) => repsText(x.reps))} tempo={e.tempo} /></div>

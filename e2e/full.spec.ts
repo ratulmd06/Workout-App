@@ -73,12 +73,12 @@ test("builds a workout with a superset, schedules it and starts it", async ({ pa
   await page.getByRole("button", { name: /Workout Builder/ }).click();
   await page.getByRole("button", { name: "Build a Workout" }).click();
   await page.getByLabel("Name").fill("Hotel Gym");
-  for (const name of ["Goblet Squat", "Push-Up"]) {
+  for (const name of ["Goblet Squat", "Push-Up", "Ab Wheel Rollout"]) {
     await page.getByRole("button", { name: "Add Exercise" }).click();
     await page.getByLabel("Search exercises").fill(name);
     await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}`) }).click();
   }
-  await page.getByLabel("Superset with the one above").check();
+  for (const box of await page.getByLabel("Superset with the one above").all()) await box.check();
   await page.getByRole("group", { name: "Push-Up" }).getByLabel("Set 1 reps").fill("lots");
   await page.getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByRole("alert")).toContainText("Push-Up: write reps");
@@ -86,7 +86,8 @@ test("builds a workout with a superset, schedules it and starts it", async ({ pa
   await fits(page);
   await page.getByRole("button", { name: "Save workout" }).click();
   await page.getByText("Hotel Gym").click();
-  await expect(page.getByText("A1/A2 series")).toBeVisible();
+  await expect(page.getByText("A1/A2/A3 series")).toBeVisible();
+  await expect(page.getByText("Tri-set")).toBeVisible();
 
   await page.getByRole("button", { name: "‹ Workout" }).click();
   await menu(page, "Calendar");
