@@ -18,6 +18,7 @@ export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; on
   return (
     <Sheet title={info.name} onClose={onClose}>
       <p className="muted">{[info.primary, ...info.secondary].filter(Boolean).join(", ")}{info.equipment && `. ${info.equipment}`}</p>
+      {info.how && <p><b>How to do it.</b> {info.how}</p>}
       {data.lifts.length === 0 ? <p>You haven't logged this one yet.</p> : (
         <>
           <p>Best estimated 1-rep max <b>{Math.round(data.record.estMax)} {data.unit}</b>. Heaviest lift <b>{Math.round(data.record.heaviest * 10) / 10} {data.unit}</b>.</p>

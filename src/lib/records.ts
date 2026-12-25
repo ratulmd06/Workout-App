@@ -10,7 +10,7 @@ export interface Food extends Nutrients { name: string; serving: string; qty: nu
 export interface SavedFood extends Nutrients { name: string; serving: string; items?: Food[] }
 /** `program` is set when the workout belongs to one program and has no use outside it. */
 export interface Routine { title: string; exercises: PlannedExercise[]; program?: string }
-export interface CustomExercise { name: string; primary: string; secondary: string[]; equipment: string }
+export interface CustomExercise { name: string; primary: string; secondary: string[]; equipment: string; how?: string }
 export interface Planned { title: string; routineId?: string; programId?: string; level?: string; dayId?: string }
 export interface Body { sex: Sex; birth: string; heightCm: number; activity: Activity; goal: Goal }
 export interface Macros { kcal: number; protein: number; carbs: number; fat: number }

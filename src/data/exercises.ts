@@ -1,4 +1,4 @@
-export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string }
+export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string; /** How to do it, for a person's own exercises. */ how?: string }
 
 // id | name | primary muscle | secondary muscles | equipment
 const TABLE = `

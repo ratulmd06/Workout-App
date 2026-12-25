@@ -102,18 +102,20 @@ function NewExercise({ db, onClose }: { db: LocalDb; onClose: () => void }) {
   const [primary, setPrimary] = useState(MUSCLES[0]);
   const [second, setSecond] = useState("");
   const [equipment, setEquipment] = useState(EQUIPMENT[0]);
+  const [how, setHow] = useState("");
   return (
     <Sheet title="New exercise" onClose={onClose}>
       <form onSubmit={async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
-        await save(db, "exercise", { name: name.trim(), primary, secondary: second && second !== primary ? [second] : [], equipment });
+        await save(db, "exercise", { name: name.trim(), primary, secondary: second && second !== primary ? [second] : [], equipment, ...(how.trim() ? { how: how.trim() } : {}) });
         onClose();
       }}>
         <label>Name<input autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label>Main muscle<select value={primary} onChange={(e) => setPrimary(e.target.value)}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
         <label>Second muscle<select value={second} onChange={(e) => setSecond(e.target.value)}><option value="">None</option>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></label>
         <label>Equipment<select value={equipment} onChange={(e) => setEquipment(e.target.value)}>{EQUIPMENT.map((m) => <option key={m}>{m}</option>)}</select></label>
+        <label>How to do it<input maxLength={300} value={how} onChange={(e) => setHow(e.target.value)} /></label>
         <button className="primary" disabled={!name.trim()}>Save exercise</button>
       </form>
     </Sheet>

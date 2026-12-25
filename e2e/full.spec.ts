@@ -114,9 +114,12 @@ test("adds an exercise and deletes a workout from the logs", async ({ page }) =>
   await page.getByRole("button", { name: /Exercise Library/ }).click();
   await page.getByRole("button", { name: "Add your own" }).click();
   await page.getByLabel("Name").fill("Zercher Carry");
+  await page.getByLabel("How to do it").fill("Hold the bar in your elbows.");
   await page.getByRole("button", { name: "Save exercise" }).click();
   await page.getByLabel("Search exercises").fill("zercher");
-  await expect(page.getByRole("button", { name: /^Zercher Carry/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Zercher Carry/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Hold the bar in your elbows.");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "‹ Workout" }).click();
   await page.getByRole("button", { name: /Workout Logs/ }).click();
   const rows = page.locator("details");
