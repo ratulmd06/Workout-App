@@ -133,3 +133,5 @@ button:disabled { opacity: .45; cursor: default; }
 .reminder { margin: 0 0 16px; } .reminder .pair { margin-top: 12px; } .reminder .pair button { min-height: 48px; margin: 0; }
 .deleted li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); } .deleted .about { flex: 1; min-width: 0; } .deleted small { color: var(--muted); } .deleted button { flex: none; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 14px; }
 .reminder.split h2 { margin: 0; } .reminder.split button { margin: 0; }
+.setup { padding-top: calc(28px + env(safe-area-inset-top)); } .setup label { display: block; margin: 14px 0; } .setup .inline label { margin: 0; } .setup .primary { margin: 22px 0 14px; } .steps-bar { display: flex; gap: 6px; margin-bottom: 26px; } .steps-bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); } .steps-bar .on { background: var(--accent); }
+.goals .choice { display: grid; grid-template-columns: 1fr 1fr; }

@@ -5,6 +5,7 @@ import { exerciseName } from "../data/exercises";
 import { addDays, byTime, localDate } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import { best, type Unit } from "../lib/metrics";
+import { goodWeight } from "../lib/profile";
 import { all, type Rec, remove, save, setting } from "../lib/records";
 import type { Me } from "../lib/cloud";
 import { facts, groupBy, MEDALS, show, toLift, type Top, topLifts, xp } from "../lib/stats";
@@ -97,7 +98,7 @@ export function WeighIn({ db, unit, onClose }: { db: LocalDb; unit: Unit; onClos
   const [text, setText] = useState("");
   const [day, setDay] = useState(today);
   const n = num(text);
-  const ok = n !== null && n >= 20 && n <= 1500 && day !== "" && day <= today;
+  const ok = goodWeight(n) && day !== "" && day <= today;
   return (
     <Sheet title="Weigh in" onClose={onClose}>
       <form onSubmit={async (e) => {

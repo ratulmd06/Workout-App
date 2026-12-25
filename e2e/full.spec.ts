@@ -120,7 +120,7 @@ test("a workout in progress comes back after the phone's data is wiped", async (
   const card = page.getByRole("region").first();
   await card.getByLabel("Set 1 weight").fill("40");
   await card.getByRole("button", { name: "Set 1 done" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-6")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-6")!)), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-7")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-7")!)), { timeout: 10000 }).toBe(true);
   await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
   await page.reload();
   await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
@@ -151,8 +151,7 @@ test("a program can't be edited or deleted, and changes during a workout stay in
 
   await menu(page, "Structured programs");
   const types = page.getByRole("group", { name: "Type" });
-  await types.getByRole("button", { name: "Show Prep" }).click();
-  await expect(page.getByText("No programs yet.")).toBeVisible();
+  await expect(types.getByRole("button")).toHaveText(["Physique", "Performance"]);
   await types.getByRole("button", { name: "Performance" }).click();
   await page.getByRole("button", { name: /^My Block.*Intermediate/ }).click();
   await expect(page.getByText(/^One long line/)).toBeVisible();
@@ -480,7 +479,7 @@ test("keeps age, height, level and weigh-in days in the profile", async ({ page 
   await save();
   await expect(page.getByRole("button", { name: "Age 30" })).toBeVisible();
   await open(/^Height/);
-  await page.getByLabel("Feet").fill("5");
+  await page.getByLabel("Height (feet)").fill("5");
   await page.getByLabel("Inches").fill("13");
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await page.getByLabel("Inches").fill("9");
@@ -508,4 +507,45 @@ test("keeps age, height, level and weigh-in days in the profile", async ({ page 
   await tab(page, "More");
   await open(/^Manage Profile/);
   await expect(weight).toContainText("180 lbs");
+});
+
+test("asks for the basics once, after the first sign-in", async ({ page }) => {
+  const forget = async () => {
+    await page.evaluate(async () => {
+      const store = JSON.parse(localStorage.getItem("demo-cloud-7")!);
+      store.records = store.records.filter((r: { id: string }) => r.id !== "setting:profile" && !r.id.startsWith("weigh"));
+      localStorage.setItem("demo-cloud-7", JSON.stringify(store));
+      for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!);
+    });
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+  };
+  await forget();
+  await fits(page);
+  await page.getByLabel("Name your partner sees").fill("Robin");
+  await page.getByLabel("Date of birth").fill(`${new Date().getFullYear() - 1}-01-01`);
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+  await page.getByLabel("Date of birth").fill(`${new Date().getFullYear() - 30}-01-01`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Height (feet)").fill("6");
+  await page.getByLabel("Inches").fill("1");
+  await page.getByLabel("Weight (lb)").fill("191.5");
+  await page.getByRole("button", { name: "Beginner" }).click();
+  await fits(page);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Lose Fat" }).click();
+  await page.getByRole("group", { name: "Workouts a week" }).getByRole("button", { name: "5" }).click();
+  await fits(page);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("You: 0 of 5 workouts")).toBeVisible();
+  await tab(page, "More");
+  await page.getByRole("button", { name: /^Manage Profile/ }).click();
+  for (const row of ["Name Robin", "Workouts a Week 5", "Age 30", "Height 6 ft 1 in", "Weight 191.5 lbs", "Fitness Level Beginner", "Main Goal Lose Fat"]) await expect(page.getByRole("button", { name: row })).toBeVisible();
+  await expect(page.getByRole("status").first()).toHaveText("Synced");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
+
+  await forget();
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
 });

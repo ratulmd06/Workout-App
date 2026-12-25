@@ -38,7 +38,7 @@ function goodSetting(id: string, v: unknown): boolean {
     case "setting:finishedPrograms": case "setting:favorites": return list(v, (x) => text(x));
     case "setting:dashboard": return obj(v) && list(v.order, (x) => text(x)) && list(v.off, (x) => text(x));
     case "setting:todayChanges": return v === null || (obj(v) && date(v.date) && obj(v.days) && Object.values(v.days).every((d) => list(d, planned)));
-    case "setting:profile": return obj(v) && (v.birth === undefined || date(v.birth)) && (v.heightCm === undefined || numbers(v.heightCm)) && (v.level === undefined || text(v.level)) && (v.weighDays === undefined || list(v.weighDays, (x) => numbers(x)));
+    case "setting:profile": return obj(v) && (v.birth === undefined || date(v.birth)) && (v.heightCm === undefined || numbers(v.heightCm)) && (v.level === undefined || text(v.level)) && (v.goal === undefined || text(v.goal)) && (v.weighDays === undefined || list(v.weighDays, (x) => numbers(x)));
     case "setting:unit": return unit(v);
     default: return true;
   }

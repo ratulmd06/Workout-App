@@ -1,15 +1,19 @@
 import type { Unit } from "./metrics";
 
 /** Kept with the other settings, so it is private and syncs. Every part is optional. */
-export interface Profile { birth?: string; heightCm?: number; level?: string; /** Days to step on the scale, 0 for Sunday to 6 for Saturday. */ weighDays?: number[] }
+export interface Profile { birth?: string; heightCm?: number; level?: string; goal?: string; /** Days to step on the scale, 0 for Sunday to 6 for Saturday. */ weighDays?: number[] }
 
 export const LEVELS = ["Beginner", "Intermediate", "Advanced"] as const;
+export const GOALS = ["Build Muscle", "Lose Fat", "Get Stronger", "Stay Fit"] as const;
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 export function ageOn(birth: string, today: string): number {
   const years = Number(today.slice(0, 4)) - Number(birth.slice(0, 4));
   return today.slice(5) < birth.slice(5) ? years - 1 : years;
 }
+
+export const goodAge = (birth: string, today: string) => { const age = birth ? ageOn(birth, today) : -1; return age >= 10 && age <= 110; };
+export const goodWeight = (n: number | null): n is number => n !== null && n >= 20 && n <= 1500;
 
 const CM_PER_INCH = 2.54;
 export const toFeet = (cm: number) => { const inches = Math.round(cm / CM_PER_INCH); return { ft: Math.floor(inches / 12), in: inches % 12 }; };

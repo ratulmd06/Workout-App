@@ -15,6 +15,7 @@ import { sync, unsent } from "../lib/sync";
 import { Dashboard } from "./Dashboard";
 import { Logger } from "./Logger";
 import { WorkoutTab } from "./Train";
+import { Setup } from "./Setup";
 import { Trouble } from "./Trouble";
 import { You } from "./You";
 
@@ -123,10 +124,14 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
     return () => clearTimeout(id);
   }, [db, open, openSets]);
 
-  if (open === undefined || custom === undefined) return null;
+  // Only after the first sync: before that, a new phone can't know that the questions were already answered.
+  const setup = useLiveQuery(async () => (await db.get<string | null>("lastSync", null)) !== null && !(await db.records.get("setting:profile")), [db]);
+
+  if (open === undefined || custom === undefined || setup === undefined) return null;
   const shown = waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`;
   const banner = status === SIGN_IN && <p role="alert" className="alert">{SIGN_IN}. New entries are only on this phone. <button onClick={onSignOut}>Sign in</button></p>;
   if (open) return <Trouble key="logger" db={db}><Logger db={db} workout={open} status={shown} onFinished={async () => { setTab("Workout"); await noteFinishedProgram(db); void runSync(); }} /></Trouble>;
+  if (setup) return <Trouble key="setup" db={db}><Setup db={db} cloud={cloud} onSync={runSync} /></Trouble>;
   return (
     <>
       <header className="top">

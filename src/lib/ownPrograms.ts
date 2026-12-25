@@ -6,7 +6,7 @@ import { all, type Rec, save } from "./records";
 /** `moved` holds every day in the order they were dragged into. Without it, `days` repeats `rounds` times. */
 export interface OwnPhase { rounds: number; days: string[]; moved?: string[] }
 /** The first phase is `rounds` and `days`; any others follow in `later`. */
-export const GROUPS = ["Physique", "Performance", "Show Prep"];
+export const GROUPS = ["Physique", "Performance"];
 export interface OwnProgram extends OwnPhase { name: string; level?: string; about?: string; /** One of GROUPS. Without it, the program is listed under Other. */ group?: string; later?: OwnPhase[] }
 export const phasesOf = (p: OwnProgram): OwnPhase[] => [{ rounds: p.rounds, days: p.days, ...(p.moved ? { moved: p.moved } : {}) }, ...(p.later ?? [])];
 export const REST = "rest";
