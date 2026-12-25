@@ -12,7 +12,7 @@ async function choose(page: Page) {
   await page.getByRole("button", { name: "Start Workout" }).click();
 }
 async function logSet(page: Page, n: number, weight: string, reps: string) {
-  const card = page.getByRole("region", { name: "Barbell Bench Press" });
+  const card = page.getByRole("region", { name: "Incline Dumbbell Press" });
   await card.getByLabel(`Set ${n} weight`).fill(weight);
   await card.getByLabel(`Set ${n} reps`).fill(reps);
   await card.getByRole("button", { name: `Set ${n} done` }).click();
@@ -26,13 +26,13 @@ test("logs a workout offline, survives a restart, and syncs later", async ({ pag
   await choose(page);
   await logSet(page, 1, "95", "10");
   await logSet(page, 3, "165", "8");
-  await expect(page.getByText(/New record: Barbell Bench Press/)).toBeVisible();
+  await expect(page.getByText(/New record: Incline Dumbbell Press/)).toBeVisible();
 
   await page.close();
   const again = await context.newPage();
   await again.goto("/");
   await expect(again.getByText("2 of", { exact: false })).toBeVisible();
-  await expect(again.getByRole("region", { name: "Barbell Bench Press" }).getByLabel("Set 3 weight")).toHaveValue("165");
+  await expect(again.getByRole("region", { name: "Incline Dumbbell Press" }).getByLabel("Set 3 weight")).toHaveValue("165");
   await again.getByRole("button", { name: "Finish" }).click();
   await again.getByRole("button", { name: "Save workout" }).click();
   await expect(again.getByRole("status")).toContainText("5 waiting");

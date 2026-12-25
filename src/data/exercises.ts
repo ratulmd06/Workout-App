@@ -89,6 +89,27 @@ box_jump|Box Jump|Quads|Glutes,Calves|Bodyweight
 med_slam|Medicine Ball Slam|Full Body|Core,Back|Medicine ball
 kb_swing|Kettlebell Swing|Glutes|Hamstrings,Core|Kettlebell
 sled|Sled Push (steps)|Full Body|Quads,Glutes|Sled
+plate_press|Plate-Loaded Chest Press|Chest|Triceps,Shoulders|Plate loaded
+incline_neutral|Neutral-Grip Incline Dumbbell Press|Chest|Triceps,Shoulders|Dumbbell
+close_incline|Close-Grip Incline Press|Triceps|Chest,Shoulders|Barbell
+plate_shoulder|Plate-Loaded Shoulder Press|Shoulders|Triceps|Plate loaded
+lateral_machine|Machine Lateral Raise|Shoulders|Traps|Machine
+bent_lateral|Bent-Arm Lateral Raise|Shoulders|Traps|Dumbbell
+rope_front|Rope Front Raise|Shoulders|Chest|Cable
+rope_pushdown|Rope Pushdown|Triceps||Cable
+single_pushdown|Single-Arm Reverse-Grip Pushdown|Triceps||Cable
+high_row|Machine High Row|Back|Rear Delts,Biceps|Machine
+chest_tbar|Chest-Supported T-Bar Row|Back|Rear Delts,Traps|Plate loaded
+neutral_pullup|Neutral-Grip Pull-Up|Back|Biceps|Bodyweight
+cable_rear|Single-Arm Reverse Cable Fly|Rear Delts|Back|Cable
+lying_face_pull|Lying Face Pull|Rear Delts|Traps|Cable
+spider_curl|Spider Curl|Biceps|Forearms|Dumbbell
+cross_hammer|Cross-Body Hammer Curl|Biceps|Forearms|Dumbbell
+belt_squat|Belt Squat|Quads|Glutes|Machine
+sissy|Sissy Squat|Quads||Bodyweight
+single_press|Single-Leg Press|Quads|Glutes|Machine
+single_curl|Standing Single-Leg Curl|Hamstrings||Machine
+donkey_calf|Donkey Calf Raise|Calves||Machine
 `;
 
 export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {

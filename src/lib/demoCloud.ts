@@ -30,8 +30,8 @@ function seed(): Store {
           day_id: ["push_a", "pull_a", "legs_a", "push_b"][i], started_at: at, finished_at: `${day}T18:02:00.000Z`,
           local_date: day, deleted: false, updated_at: at, synced_at: at,
         });
-        const lift = ["bench", "row", "squat", "ohp"][i];
-        const weight = [155, 145, 205, 95][i] - week * 5;
+        const lift = ["incline_db", "row", "squat", "machine_shoulder"][i];
+        const weight = [75, 145, 205, 95][i] - week * 5;
         for (let n = 0; n < 3; n++) {
           store.sets.push({
             id: `${id}-${n}`, user_id: p.id, workout_id: id, exercise_id: lift, position: n, set_type: "WRK",

@@ -60,47 +60,48 @@ const SOURCES: Source[] = [
     week: { Beginner: "push_a rest pull_a rest legs_a rest rest", Intermediate: "push_a pull_a legs_a rest push_b pull_b rest", Advanced: "push_a pull_a legs_a push_b pull_b legs_b rest" },
     first: "Build clean reps, two short of failure.", later: { focus: "Heavier first lift, one rep short of failure.", mainReps: -2 },
     days: {
-      "push_a:Push A": `A bench 4x6-8 r150 =machine_press
-B incline_db 3x8-10 r120
-C db_shoulder 3x8-10 r120 i
-D1 lateral 3x12-15 r15
-D2 cable_fly 3x12-15 r75 i
-E pushdown 3x10-12 r60 drop
-F rope_ext 2x12-15 r60 a`,
-      "pull_a:Pull A": `A row 4x6-8 r150 =chest_row
+      "push_a:Push A": `A incline_db 4x6-8 r150 =machine_press
+B plate_shoulder 3x8-10 r120
+C cable_fly 3x12-15 r60 i
+D lateral_machine 3x12-15 r60 drop
+E1 rope_pushdown 3x10-12 r15
+E2 db_ext 3x10-12 r75 i
+F dip 2x10-15 r60 a`,
+      "pull_a:Pull A": `A row 4x6-8 r150
 B pulldown 3x8-10 r120
-C cable_row 3x10-12 r90
-D rear_fly 3x12-15 r60 i
-E1 curl 3x8-10 r15
-E2 face_pull 3x12-15 r60 i
-F hammer 2x10-12 r60 a drop`,
-      "legs_a:Legs A": `A squat 4x6-8 r180 =goblet
-B rdl 3x8-10 r120 =db_rdl
-C leg_press 3x10-12 r120
-D lying_curl 3x10-12 r75 rp
-E leg_ext 3x12-15 r60 i drop
-F stand_calf 4x10-12 r60 @2-1-1-1`,
-      "push_b:Push B": `A ohp 4x6-8 r150
-B incline_machine 3x8-10 r120
-C dip 3x8-12 r90
-D pec_deck 3x12-15 r60 drop
-E1 cable_lateral 3x12-15 r15
-E2 rope_ext 3x10-12 r60
-F pushdown 2x12-15 r60 a`,
-      "pull_b:Pull B": `A pullup 4x6-10 r150
-B chest_row 3x8-10 r120
-C db_row 3x10-12 r90
-D straight_pulldown 3x12-15 r60 rp
-E1 incline_curl 3x10-12 r15
-E2 bent_rear 3x12-15 r60
-F shrug 3x10-12 r60 a`,
-      "legs_b:Legs B": `A front_squat 4x6-8 r180
-B hip_thrust 3x8-10 r120
-C split_squat 3x10-12 r90
-D seated_curl 3x10-12 r75 drop
-E1 adduction 3x12-15 r15
-E2 leg_ext 3x12-15 r60
-F seat_calf 4x12-15 r60 @2-1-1-1`,
+C db_row 3x10-12 r90 i
+D cable_rear 3x12-15 r45
+E preacher 3x8-10 r60 rp
+F cross_hammer 3x10-12 r60 i
+G neutral_pullup 2x12-15 r60 a`,
+      "legs_a:Legs A": `A squat 4x6-8 r180 =belt_squat
+B single_press 3x10-12 r90
+C seated_curl 3x10-12 r75
+D leg_ext 3x12-15 r60 i drop
+E adduction 3x12-15 r45 i
+F donkey_calf 4x10-15 r45 @2-1-1-1`,
+      "push_b:Push B": `A machine_shoulder 4x6-8 r150
+B plate_press 3x8-10 r120
+C pec_deck 3x12-15 r60 rp
+D bent_lateral 3x10-12 r60
+E1 single_pushdown 3x12-15 r15
+E2 rope_front 3x12-15 r60
+F close_incline 3x8-10 r90 a`,
+      "pull_b:Pull B": `A neutral_pullup 4x6-10 r150
+B chest_tbar 3x8-10 r120
+C high_row 3x10-12 r90
+D lying_face_pull 3x12-15 r60 drop
+E1 spider_curl 3x10-12 r15
+E2 hammer 3x10-12 r60
+F rev_curl 3x12-15 r45 a`,
+      "legs_b:Legs B": `A rdl 4x6-8 r180
+B lying_curl 3x10-12 r75 rp
+C hack 3x8-10 r150
+D single_curl 3x12-15 r60
+E1 abduction 3x15-20 r15
+E2 sissy 3x10-15 r60
+F seat_calf 4x12-15 r45
+G tib 3x15-20 r45`,
     },
   },
   {
@@ -109,37 +110,37 @@ F seat_calf 4x12-15 r60 @2-1-1-1`,
     week: { Beginner: "chest rest back rest legs shoulders rest", Intermediate: "chest back rest shoulders legs arms rest", Advanced: "chest back rest shoulders legs arms rest" },
     first: "Learn each lift and add a rep where you can.", later: { focus: "Same lifts, heavier first exercise.", mainReps: -2 },
     days: {
-      "chest:Chest": `A incline_bench 4x6-8 r150 =machine_press
-B db_bench 3x8-10 r120
-C dip 3x8-12 r90 i
-D low_fly 3x12-15 r60
+      "chest:Chest": `A incline_db 4x6-8 r150 =machine_press
+B plate_press 3x8-10 r120
+C incline_neutral 3x8-12 r90 i
+D cable_fly 3x12-15 r60
 E pec_deck 3x12-15 r60 i drop
 F pushup 2x15-20 r60 a`,
-      "back:Back": `A deadlift 3x4-6 r180 =cable_row
-B pulldown 4x8-10 r120
-C tbar_row 3x8-10 r120 i
+      "back:Back": `A row 4x6-8 r150
+B neutral_pullup 3x6-10 r120 =pulldown
+C chest_tbar 3x8-10 r120 i
 D db_row 3x10-12 r90
-E straight_pulldown 3x12-15 r60 i rp
+E high_row 3x10-12 r75 i rp
 F back_ext 2x12-15 r60 a`,
-      "shoulders:Shoulders": `A db_shoulder 4x6-8 r150 =machine_shoulder
-B lateral 4x12-15 r60 drop
-C rear_fly 3x12-15 r60
-D upright_row 3x10-12 r75 i
-E face_pull 3x12-15 r60 i
-F shrug 4x10-12 r75 a`,
+      "shoulders:Shoulders": `A plate_shoulder 4x6-8 r150 =machine_shoulder
+B lateral_machine 4x12-15 r60 drop
+C cable_rear 3x12-15 r45
+D rope_front 3x12-15 r60 i
+E lateral 3x12-15 r45 i
+F bent_rear 3x12-15 r45 a`,
       "legs:Legs": `A hack 4x6-8 r180 =leg_press
 B rdl 4x8-10 r120 =db_rdl
-C lunge 3x10-12 r90
+C seated_curl 3x10-12 r75
 D1 leg_ext 3x12-15 r15 i
-D2 seated_curl 3x12-15 r75 i
-E stand_calf 4x10-12 r60 @2-1-1-1`,
-      "arms:Arms": `A1 curl 4x8-10 r15
-A2 close_bench 4x8-10 r120
-B1 incline_curl 3x10-12 r15
-B2 rope_ext 3x10-12 r75
-C1 hammer 3x10-12 r15
-C2 pushdown 3x12-15 r60 drop
-D wrist_curl 3x15-20 r45 a`,
+D2 sissy 3x10-15 r75 i
+E donkey_calf 4x10-15 r45 @2-1-1-1`,
+      "arms:Arms": `A1 db_curl 4x8-10 r15
+A2 close_incline 4x8-10 r120
+B1 preacher 3x10-12 r15
+B2 db_ext 3x10-12 r75
+C1 spider_curl 3x10-12 r15
+C2 single_pushdown 3x12-15 r60 drop
+D rev_curl 3x12-15 r45 a`,
     },
   },
   {
@@ -148,47 +149,48 @@ D wrist_curl 3x15-20 r45 a`,
     week: { Beginner: "chest_back rest sho_arms rest legs rest rest", Intermediate: "chest_back sho_arms legs rest chest_back sho_arms rest", Advanced: "chest_back sho_arms legs chest_back_2 sho_arms_2 legs_2 rest" },
     first: "Moderate loads, short rests between paired lifts.", later: { focus: "Heavier opening pair, same short rests.", mainReps: -2 },
     days: {
-      "chest_back:Chest and Back": `A1 bench 4x8-10 r45 =machine_press
-A2 pullup 4x6-10 r120 =pulldown
-B1 incline_db 3x8-10 r45
-B2 row 3x8-10 r120 =cable_row
-C1 db_fly 3x12-15 r15 i
-C2 straight_pulldown 3x12-15 r75 i
-D pullover 3x12-15 r60 a`,
-      "sho_arms:Shoulders and Arms": `A db_shoulder 4x8-10 r120
-B1 lateral 3x12-15 r15
-B2 bent_rear 3x12-15 r60
-C1 curl 3x8-10 r15
-C2 skull 3x8-10 r90 =pushdown
+      "chest_back:Chest and Back": `A1 incline_db 4x8-10 r45 =machine_press
+A2 neutral_pullup 4x6-10 r120 =pulldown
+B1 incline_machine 3x8-10 r45
+B2 chest_tbar 3x8-10 r120
+C1 pec_deck 3x12-15 r15 i
+C2 high_row 3x10-12 r75 i
+D pushup 3x12-20 r60 a`,
+      "sho_arms:Shoulders and Arms": `A machine_shoulder 4x8-10 r120
+B1 lateral_machine 3x12-15 r15
+B2 cable_rear 3x12-15 r60
+C1 preacher 3x8-10 r15
+C2 rope_pushdown 3x10-12 r90
 D1 hammer 3x10-12 r15 i
-D2 rope_ext 3x10-12 r60 i drop
+D2 db_ext 3x10-12 r60 i drop
 E rev_curl 3x12-15 r45 a`,
-      "legs:Legs": `A squat 4x8-10 r180 =goblet
-B rdl 3x8-10 r120 =db_rdl
+      "legs:Legs": `A belt_squat 4x8-10 r180
+B lying_curl 3x10-12 r90
 C1 leg_ext 3x12-15 r15
-C2 lying_curl 3x12-15 r75
-D stand_calf 5x10-15 r45
+C2 seated_curl 3x12-15 r75
+D donkey_calf 5x10-15 r45
 E hang_raise 3x10-15 r60 i`,
-      "chest_back_2:Chest and Back 2": `A1 incline_bench 4x8-10 r45
-A2 tbar_row 4x8-10 r120
-B1 dip 3x8-12 r45
-B2 close_pulldown 3x10-12 r90
+      "chest_back_2:Chest and Back 2": `A1 plate_press 4x8-10 r45
+A2 row 4x8-10 r120
+B1 incline_neutral 3x8-12 r45
+B2 pulldown 3x10-12 r90
 C1 cable_fly 3x12-15 r15
 C2 db_row 3x10-12 r75
-D pullover 3x12-15 r60 rp`,
-      "sho_arms_2:Shoulders and Arms 2": `A ohp 4x6-8 r150
-B1 cable_lateral 4x12-15 r15
-B2 rear_fly 4x12-15 r60
-C1 incline_curl 3x10-12 r15
-C2 close_bench 3x8-10 r90
+D pec_deck 3x12-15 r60 rp`,
+      "sho_arms_2:Shoulders and Arms 2": `A plate_shoulder 4x6-8 r150
+B1 bent_lateral 4x10-12 r15
+B2 lying_face_pull 4x12-15 r60
+C1 spider_curl 3x10-12 r15
+C2 close_incline 3x8-10 r90
 D1 cable_curl 3x12-15 r15
-D2 pushdown 3x12-15 r60 drop`,
-      "legs_2:Legs 2": `A front_squat 4x8-10 r180
-B leg_press 3x12-15 r120 drop
-C good_morning 3x10-12 r90
-D1 lunge 3x10-12 r15
-D2 seated_curl 3x12-15 r75
-E seat_calf 5x12-15 r45`,
+D2 single_pushdown 3x12-15 r60 drop`,
+      "legs_2:Legs 2": `A rdl 4x8-10 r150
+B single_press 3x10-12 r90 drop
+C single_curl 3x10-12 r60
+D1 adduction 3x12-15 r15
+D2 sissy 3x10-15 r75
+E seat_calf 5x12-15 r45
+F tib 3x15-20 r45`,
     },
   },
   {
@@ -201,14 +203,14 @@ E seat_calf 5x12-15 r45`,
 B rdl 3x6-8 r150 =db_rdl
 C leg_press 3x10-12 r120
 D leg_ext 3x12-15 r60 i drop
-E stand_calf 4x10-12 r60
+E donkey_calf 4x10-12 r60
 F ab_wheel 3x8-12 r60 i`,
       "bench:Bench Day": `A bench 5x4-6 r210 bo
-B row 4x6-8 r120 =chest_row
+B row 4x6-8 r120
 C incline_db 3x8-10 r90
 D lateral 3x12-15 r60 i
 E pushdown 3x10-12 r60
-F curl 3x10-12 r60 i`,
+F preacher 3x10-12 r60 i`,
       "dead:Deadlift Day": `A deadlift 4x4-6 r240 bo =trap_dead
 B pause_squat 3x5-7 r150 i
 C pulldown 4x8-10 r90
@@ -218,14 +220,14 @@ F cable_crunch 3x12-15 r60`,
       "press:Press Day": `A ohp 5x4-6 r180 bo
 B close_bench 4x6-8 r150
 C pullup 4x6-10 r120
-D rear_fly 3x12-15 r60
+D cable_rear 3x12-15 r60
 E1 rope_ext 3x10-12 r15
 E2 db_curl 3x10-12 r60`,
       "pump:Pump Day": `A machine_press 3x10-12 r90
-B cable_row 3x10-12 r90
+B chest_tbar 3x10-12 r90
 C hack 3x12-15 r120
 D1 cable_lateral 3x15-20 r15
-D2 face_pull 3x15-20 r60
+D2 lying_face_pull 3x15-20 r60
 E1 preacher 3x12-15 r15
 E2 pushdown 3x12-15 r60 drop`,
     },
@@ -282,25 +284,25 @@ C1 db_curl 3x10-12 r15 i
 C2 pushdown 3x10-12 r45 i drop`,
       "lower:Lower": `A squat 3x8-10 r120 =goblet
 B1 db_rdl 3x10-12 r30
-B2 lunge 3x10-12 r75
+B2 single_press 3x10-12 r75
 C1 leg_ext 3x12-15 r15 i
 C2 lying_curl 3x12-15 r45 i
-D stand_calf 3x12-15 r30`,
-      "full:Full Body": `A trap_dead 3x6-8 r120
+D donkey_calf 3x12-15 r30`,
+      "full:Full Body": `A deadlift 3x6-8 r120 =db_rdl
 B1 incline_db 3x8-10 r30
-B2 chest_row 3x8-10 r60
+B2 chest_tbar 3x8-10 r60
 C1 leg_press 3x12-15 r30
 C2 lateral 3x12-15 r45
 D cable_crunch 2x12-15 r30 i`,
       "upper_2:Upper 2": `A1 incline_machine 3x8-10 r30
-A2 cable_row 3x8-10 r75
+A2 chest_tbar 3x8-10 r75
 B1 cable_fly 3x12-15 r15
-B2 face_pull 3x12-15 r45
+B2 lying_face_pull 3x12-15 r45
 C1 hammer 3x10-12 r15
 C2 rope_ext 3x10-12 r45 drop`,
       "lower_2:Lower 2": `A hack 3x8-10 r120
 B1 hip_thrust 3x10-12 r30
-B2 stepup 3x10-12 r75
+B2 single_press 3x10-12 r75
 C1 seated_curl 3x12-15 r15
 C2 adduction 3x12-15 r45
 D seat_calf 3x15-20 r30 rp`,
@@ -313,47 +315,47 @@ D seat_calf 3x15-20 r30 rp`,
     first: "Hold on to strength while calories drop.", later: { focus: "More reps and more control. Loads you can own.", mainReps: 2 },
     days: {
       "chest_delts:Chest and Side Delts": `A incline_machine 4x8-10 r120 @3-1-1-0
-B db_bench 3x8-10 r120
-C low_fly 3x12-15 r60 @3-0-1-1
+B plate_press 3x8-10 r120
+C cable_fly 3x12-15 r60 @3-0-1-1
 D pec_deck 3x12-15 r60 i drop
-E cable_lateral 4x12-15 r45 rp
+E lateral_machine 4x12-15 r45 rp
 F cable_crunch 3x12-15 r45 i`,
       "back:Back": `A pulldown 4x8-10 r120 @3-0-1-1
-B chest_row 4x8-10 r120
+B chest_tbar 4x8-10 r120
 C db_row 3x10-12 r90 i
-D close_pulldown 3x10-12 r75
-E straight_pulldown 3x12-15 r60 i drop
-F back_ext 3x12-15 r60 a`,
+D high_row 3x10-12 r75
+E lying_face_pull 3x12-15 r60 i drop
+F row 3x12-15 r60 a`,
       "quads:Quads and Calves": `A hack 4x8-10 r180 @3-1-1-0 =leg_press
-B split_squat 3x10-12 r90
-C leg_press 3x12-15 r120 i drop
+B belt_squat 3x10-12 r90
+C single_press 3x12-15 r120 i drop
 D leg_ext 4x12-15 r60 @2-0-1-1 rp
-E stand_calf 4x10-12 r60 @2-1-1-1
+E donkey_calf 4x10-12 r60 @2-1-1-1
 F adduction 3x12-15 r45 i`,
       "arms:Arms": `A1 cable_curl 3x10-12 r15
 A2 pushdown 3x10-12 r75
-B1 incline_curl 3x10-12 r15
+B1 spider_curl 3x10-12 r15
 B2 rope_ext 3x10-12 r75
 C lateral 3x12-15 r45`,
-      "delts_arms:Delts and Arms": `A machine_shoulder 4x8-10 r120
+      "delts_arms:Delts and Arms": `A plate_shoulder 4x8-10 r120
 B lateral 4x12-15 r45 drop
-C rear_fly 4x12-15 r45
+C cable_rear 4x12-15 r45
 D1 preacher 3x10-12 r15
 D2 pushdown 3x10-12 r60
 E1 hammer 3x10-12 r15
-E2 rope_ext 3x12-15 r60 a`,
+E2 single_pushdown 3x12-15 r60 a`,
       "hams:Hamstrings and Glutes": `A seated_curl 4x8-10 r90 @3-0-1-1
 B rdl 4x8-10 r120 @3-1-1-0
 C hip_thrust 3x10-12 r90
-D lying_curl 3x12-15 r60 drop
+D single_curl 3x12-15 r60 drop
 E abduction 3x15-20 r45
 F hang_raise 3x10-15 r45`,
-      "chest_back:Upper Detail": `A machine_press 3x10-12 r90
-B cable_row 3x10-12 r90
+      "chest_back:Upper Detail": `A incline_neutral 3x10-12 r90
+B chest_tbar 3x10-12 r90
 C1 cable_fly 3x12-15 r15
-C2 straight_pulldown 3x12-15 r60
+C2 pulldown 3x12-15 r60
 D1 cable_lateral 3x15-20 r15
-D2 face_pull 3x15-20 r45
+D2 lying_face_pull 3x15-20 r45
 E seat_calf 4x15-20 r45`,
     },
   },
@@ -366,30 +368,30 @@ E seat_calf 4x15-20 r45`,
       "push:Press Focus": `A incline_db 3x8-10 r90
 B1 machine_shoulder 3x10-12 r30
 B2 pec_deck 3x12-15 r60
-C1 cable_lateral 3x12-15 r15
-C2 pushdown 3x12-15 r45 drop
+C1 lateral_machine 3x12-15 r15
+C2 rope_pushdown 3x12-15 r45 drop
 D pushup 2x12-20 r45 a`,
-      "pull:Row Focus": `A cable_row 3x8-10 r90
+      "pull:Row Focus": `A chest_tbar 3x8-10 r90
 B1 pulldown 3x10-12 r30
-B2 rear_fly 3x12-15 r60
+B2 cable_rear 3x12-15 r60
 C1 db_curl 3x10-12 r15
-C2 face_pull 3x12-15 r45 i
+C2 lying_face_pull 3x12-15 r45 i
 D hammer 2x12-15 r45 a drop`,
       "legs:Leg Focus": `A leg_press 3x10-12 r90
 B1 db_rdl 3x10-12 r30
 B2 leg_ext 3x12-15 r60
 C seated_curl 3x12-15 r45 rp
-D stand_calf 3x12-15 r30
+D donkey_calf 3x12-15 r30
 E cable_crunch 3x12-15 r30 i`,
       "upper:Upper Circuit": `A1 machine_press 3x10-12 r30
-A2 chest_row 3x10-12 r60
+A2 high_row 3x10-12 r60
 B1 lateral 3x12-15 r15
-B2 straight_pulldown 3x12-15 r45
+B2 pulldown 3x12-15 r45
 C1 cable_curl 3x12-15 r15
 C2 rope_ext 3x12-15 r45 drop`,
       "lower:Lower Circuit": `A hack 3x10-12 r90
 B1 hip_thrust 3x10-12 r30
-B2 stepup 3x10-12 r60
+B2 single_press 3x10-12 r60
 C1 lying_curl 3x12-15 r15
 C2 abduction 3x15-20 r45
 D hang_raise 3x8-12 r30`,
@@ -401,38 +403,38 @@ D hang_raise 3x8-12 r30`,
     week: { Beginner: "upper_a rest lower_a rest upper_b rest rest", Intermediate: "upper_a lower_a rest upper_b lower_b arms rest", Advanced: "upper_a lower_a rest upper_b lower_b arms rest" },
     first: "Find weights you can repeat every week.", later: { focus: "Add weight to the first lift and keep the rest steady.", mainReps: -2 },
     days: {
-      "upper_a:Upper Heavy": `A bench 4x6-8 r150 =machine_press
-B chest_row 4x8-10 r120
+      "upper_a:Upper Heavy": `A plate_press 4x6-8 r150 =machine_press
+B chest_tbar 4x8-10 r120
 C db_shoulder 3x8-10 r90
 D pulldown 3x10-12 r75
 E1 lateral 3x12-15 r15 i
 E2 rope_ext 3x12-15 r60 i drop
-F shrug 3x10-12 r60 a`,
+F lying_face_pull 3x10-12 r60 a`,
       "lower_a:Lower Heavy": `A squat 4x6-8 r180 =goblet
 B rdl 3x8-10 r120 =db_rdl
-C split_squat 3x8-10 r90
+C single_press 3x8-10 r90
 D leg_ext 3x12-15 r60 i drop
 E lying_curl 3x10-12 r60
-F stand_calf 4x10-12 r45`,
+F donkey_calf 4x10-12 r45`,
       "upper_b:Upper Volume": `A incline_machine 4x8-10 r120
-B close_pulldown 4x10-12 r90
-C low_fly 3x12-15 r60
-D db_row 3x10-12 r75
+B neutral_pullup 4x10-12 r90
+C cable_fly 3x12-15 r60
+D high_row 3x10-12 r75
 E1 cable_lateral 3x15-20 r15 i
-E2 rear_fly 3x15-20 r60 i
-F curl 3x10-12 r60 rp`,
-      "lower_b:Lower Volume": `A trap_dead 4x6-8 r180
-B leg_press 4x12-15 r120
+E2 cable_rear 3x15-20 r60 i
+F preacher 3x10-12 r60 rp`,
+      "lower_b:Lower Volume": `A deadlift 4x6-8 r180
+B belt_squat 4x12-15 r120
 C seated_curl 4x10-12 r75 drop
-D lunge 3x10-12 r90
+D single_press 3x10-12 r90
 E adduction 3x12-15 r45
 F seat_calf 4x15-20 r45`,
       "arms:Arms and Delts": `A close_bench 4x8-10 r120
 B1 preacher 3x10-12 r15
-B2 pushdown 3x10-12 r75
-C1 hammer 3x10-12 r15
+B2 rope_pushdown 3x10-12 r75
+C1 cross_hammer 3x10-12 r15
 C2 db_ext 3x10-12 r75
-D upright_row 3x10-12 r60
+D bent_lateral 3x10-12 r60
 E bent_rear 3x12-15 r45 a rp`,
     },
   },
@@ -442,39 +444,40 @@ E bent_rear 3x12-15 r45 a rp`,
     week: { Beginner: "push_1 rest pull_1 rest legs_1 rest rest", Intermediate: "push_1 pull_1 legs_1 rest push_2 pull_2 rest", Advanced: "push_1 pull_1 legs_1 push_2 pull_2 legs_2 rest" },
     first: "Learn six sessions and note your weights.", later: { focus: "Fresh variations. Start light and build back up.", mainReps: 0 },
     swap: {
-      incline_bench: "bench", db_bench: "incline_machine", cable_fly: "pec_deck", rope_ext: "skull", tbar_row: "row", pulldown: "pullup", cable_row: "db_row",
-      rear_fly: "bent_rear", curl: "db_curl", hack: "squat", lying_curl: "seated_curl", split_squat: "lunge", stand_calf: "seat_calf", db_shoulder: "ohp",
-      dip: "close_bench", cable_lateral: "lateral", low_fly: "db_fly", chinup: "close_pulldown", chest_row: "rack_pull", preacher: "incline_curl", rdl: "good_morning", leg_press: "front_squat",
+      db_bench: "incline_neutral", cable_fly: "pec_deck", plate_shoulder: "machine_shoulder", rope_front: "bent_lateral", rope_ext: "db_ext",
+      cable_lateral: "lateral_machine", pushdown: "single_pushdown", db_shoulder: "plate_shoulder", dip: "plate_press",
+      pulldown: "pullup", cable_rear: "bent_rear", preacher: "cable_curl", hammer: "cross_hammer", lying_face_pull: "cable_rear",
+      hack: "squat", single_press: "belt_squat", lying_curl: "single_curl", donkey_calf: "seat_calf",
     },
     days: {
-      "push_1:Push, Chest First": `A incline_bench 4x6-8 r150 =machine_press
+      "push_1:Push, Chest First": `A plate_press 4x6-8 r150 =machine_press
 B db_bench 3x8-10 r120
-C machine_shoulder 3x8-10 r90
+C plate_shoulder 3x8-10 r90
 D cable_fly 3x12-15 r60 i
 E rope_ext 3x10-12 r60 drop
-F front_raise 2x12-15 r45 a`,
-      "pull_1:Pull, Rows First": `A tbar_row 4x6-8 r150 =chest_row
+F rope_front 2x12-15 r45 a`,
+      "pull_1:Pull, Rows First": `A chest_tbar 4x6-8 r150
 B pulldown 3x8-10 r120
-C cable_row 3x10-12 r90 i
-D rear_fly 3x12-15 r60
-E curl 3x8-10 r60 rp
-F back_ext 2x12-15 r60 a`,
+C high_row 3x10-12 r90 i
+D cable_rear 3x12-15 r60
+E preacher 3x8-10 r60 rp
+F db_row 2x12-15 r60 a`,
       "legs_1:Legs, Quads First": `A hack 4x6-8 r180 =goblet
-B split_squat 3x8-10 r90
+B single_press 3x8-10 r90
 C leg_ext 3x12-15 r60 drop
 D lying_curl 3x10-12 r75
-E stand_calf 4x10-12 r60
-F ab_wheel 3x8-12 r45 i`,
+E donkey_calf 4x10-12 r60
+F hang_raise 3x8-12 r45 i`,
       "push_2:Push, Shoulders First": `A db_shoulder 4x6-8 r150
 B dip 3x8-12 r90
-C low_fly 3x12-15 r60
+C cable_fly 3x12-15 r60
 D cable_lateral 4x12-15 r45 rp
 E pushdown 3x10-12 r60
 F pushup 2x15-20 r45 a`,
-      "pull_2:Pull, Lats First": `A chinup 4x6-10 r150
-B chest_row 3x8-10 r120
-C straight_pulldown 3x12-15 r60 drop
-D face_pull 3x12-15 r60
+      "pull_2:Pull, Lats First": `A neutral_pullup 4x6-10 r150
+B chest_tbar 3x8-10 r120
+C pulldown 3x12-15 r60 drop
+D lying_face_pull 3x12-15 r60
 E preacher 3x10-12 r60
 F hammer 3x10-12 r60 a`,
       "legs_2:Legs, Hamstrings First": `A rdl 4x6-8 r150
@@ -490,38 +493,39 @@ E tib 3x15-20 r45`,
     week: { Beginner: "chest rest back rest legs shoulders rest", Intermediate: "chest back shoulders rest legs arms rest", Advanced: "chest back shoulders legs arms second rest" },
     first: "Pick weights that leave two reps in hand.", later: { focus: "New variations with the same effort.", mainReps: 0 },
     swap: {
-      db_bench: "bench", incline_machine: "incline_db", low_fly: "cable_fly", pulldown: "pullup", db_row: "tbar_row", close_pulldown: "cable_row", machine_shoulder: "ohp",
-      lateral: "cable_lateral", rear_fly: "face_pull", leg_press: "squat", db_rdl: "rdl", lunge: "stepup", seated_curl: "lying_curl", db_curl: "curl", skull: "close_bench", cable_curl: "preacher", pushdown: "db_ext",
+      db_bench: "incline_db", incline_machine: "plate_press", cable_fly: "incline_neutral", pulldown: "pullup", db_row: "row",
+      machine_shoulder: "db_shoulder", cable_rear: "bent_rear", lateral: "cable_lateral", single_press: "belt_squat", seated_curl: "lying_curl",
+      db_curl: "preacher", db_ext: "close_bench", pushdown: "single_pushdown", hammer: "cross_hammer",
     },
     days: {
       "chest:Chest": `A db_bench 4x8-10 r120
 B incline_machine 4x8-10 r120
-C low_fly 3x12-15 r60
+C cable_fly 3x12-15 r60
 D pec_deck 3x12-15 r60 i rp
 E pushup 3x12-20 r60 a`,
       "back:Back": `A pulldown 4x8-10 r120
 B db_row 4x8-10 r90
-C close_pulldown 3x10-12 r75
-D straight_pulldown 3x12-15 r60 i drop
-E shrug 3x10-12 r60 a`,
+C neutral_pullup 3x10-12 r75
+D high_row 3x12-15 r60 i drop
+E lying_face_pull 3x10-12 r60 a`,
       "shoulders:Shoulders": `A machine_shoulder 4x8-10 r120
 B lateral 4x12-15 r45 drop
-C rear_fly 4x12-15 r60
-D front_raise 3x12-15 r45 i
-E upright_row 3x10-12 r60 a`,
+C cable_rear 4x12-15 r60
+D rope_front 3x12-15 r45 i
+E bent_lateral 3x10-12 r60 a`,
       "legs:Legs": `A leg_press 4x8-10 r150
 B db_rdl 4x8-10 r120
-C lunge 3x10-12 r90
+C single_press 3x10-12 r90
 D leg_ext 3x12-15 r60 i drop
 E seated_curl 3x12-15 r60
-F stand_calf 4x10-15 r45`,
+F donkey_calf 4x10-15 r45`,
       "arms:Arms": `A1 db_curl 4x8-10 r15
-A2 skull 4x8-10 r90
+A2 db_ext 4x8-10 r90
 B1 cable_curl 3x12-15 r15
 B2 pushdown 3x12-15 r75
 C hammer 3x10-12 r60 rp
-D wrist_curl 3x15-20 r45 a`,
-      "second:Second Chance Day": `A chest_row 3x10-12 r90
+D rev_curl 3x15-20 r45 a`,
+      "second:Second Chance Day": `A high_row 3x10-12 r90
 B machine_press 3x10-12 r90
 C hack 3x10-12 r120
 D bent_rear 3x15-20 r45
@@ -535,35 +539,35 @@ F seat_calf 3x15-20 r45`,
     week: { Beginner: "chest rest back rest quads delts rest", Intermediate: "back chest quads rest delts hams rest", Advanced: "back chest quads rest delts hams rest" },
     first: "Hold your weights. Slow the way down.", later: { focus: "Last week: a little lighter, more reps, perfect control.", mainReps: 2 },
     days: {
-      "back:Back Width and Detail": `A close_pulldown 4x8-10 r120 @3-0-1-1
-B chest_row 4x8-10 r120 @3-0-1-1
+      "back:Back Width and Detail": `A neutral_pullup 4x8-10 r120 @3-0-1-1
+B high_row 4x8-10 r120 @3-0-1-1
 C db_row 3x10-12 r75 i
-D straight_pulldown 4x12-15 r60 drop
-E rear_fly 4x12-15 r45
-F back_ext 3x12-15 r60 a`,
+D pulldown 4x12-15 r60 drop
+E cable_rear 4x12-15 r45
+F chest_tbar 3x12-15 r60 a`,
       "chest:Upper Chest": `A incline_db 4x8-10 r120 @3-1-1-0
-B machine_press 4x8-10 r90
-C low_fly 4x12-15 r60 @3-0-1-1
+B plate_press 4x8-10 r90
+C cable_fly 4x12-15 r60 @3-0-1-1
 D pec_deck 3x12-15 r60 i rp
 E1 cable_lateral 3x15-20 r15
 E2 cable_crunch 3x12-15 r45`,
       "quads:Quads": `A leg_ext 4x12-15 r60 @2-0-1-1
 B hack 4x8-10 r150 @3-1-1-0 =leg_press
-C split_squat 3x10-12 r90
+C sissy 3x10-12 r90
 D adduction 3x12-15 r45 i drop
-E stand_calf 5x10-15 r45 @2-1-1-1
+E donkey_calf 5x10-15 r45 @2-1-1-1
 F hang_raise 3x10-15 r45 a`,
-      "delts:Delts and Arms": `A lateral 5x12-15 r45 drop
+      "delts:Delts and Arms": `A lateral_machine 5x12-15 r45 drop
 B machine_shoulder 4x8-10 r90
 C bent_rear 4x12-15 r45
 D1 cable_curl 4x10-12 r15
-D2 rope_ext 4x10-12 r60
+D2 db_ext 4x10-12 r60
 E1 hammer 3x12-15 r15 a
 E2 pushdown 3x12-15 r45 a`,
       "hams:Hamstrings and Glutes": `A lying_curl 4x10-12 r75 @3-0-1-1
 B rdl 4x8-10 r120 @3-1-1-0
 C hip_thrust 4x10-12 r90
-D seated_curl 3x12-15 r60 rp
+D single_curl 3x12-15 r60 rp
 E abduction 3x15-20 r45
 F seat_calf 4x15-20 r45 i`,
     },
@@ -578,29 +582,29 @@ F seat_calf 4x15-20 r45 i`,
 B pec_deck 3x10-12 r60 @3-0-1-1
 C machine_shoulder 3x10-12 r75
 D cable_fly 3x12-15 r45 i rp
-E lateral 4x12-15 r45 drop`,
-      "pull:Back and Rear Delts": `A cable_row 4x8-10 r90 @3-0-1-1
+E bent_lateral 4x12-15 r45 drop`,
+      "pull:Back and Rear Delts": `A high_row 4x8-10 r90 @3-0-1-1
 B pulldown 4x10-12 r75
-C chest_row 3x10-12 r75 i
-D pullover 3x12-15 r60 drop
-E face_pull 4x15-20 r45`,
-      "legs:Quads and Calves": `A leg_press 4x10-12 r120 @3-1-1-0
+C chest_tbar 3x10-12 r75 i
+D db_row 3x10-12 r60 drop
+E lying_face_pull 4x15-20 r45`,
+      "legs:Quads and Calves": `A belt_squat 4x10-12 r120 @3-1-1-0
 B hack 3x10-12 r120 i
 C leg_ext 4x12-15 r60 drop
 D adduction 3x12-15 r45
 E seat_calf 5x12-15 r45 @2-1-1-1`,
       "arms:Arms and Abs": `A1 preacher 4x10-12 r15
-A2 pushdown 4x10-12 r60
-B1 incline_curl 3x10-12 r15
+A2 rope_pushdown 4x10-12 r60
+B1 spider_curl 3x10-12 r15
 B2 rope_ext 3x12-15 r60
-C hammer 3x12-15 r45 a rp
+C cross_hammer 3x12-15 r45 a rp
 D1 hang_raise 3x10-15 r15 i
 D2 cable_crunch 3x12-15 r45 i`,
-      "posterior:Hamstrings and Upper Back": `A seated_curl 4x10-12 r75 @3-0-1-1
+      "posterior:Hamstrings and Upper Back": `A lying_curl 4x10-12 r75 @3-0-1-1
 B db_rdl 4x10-12 r90
 C hip_thrust 3x10-12 r75
-D straight_pulldown 3x12-15 r45
-E rear_fly 4x15-20 r45 rp`,
+D pulldown 3x12-15 r45
+E cable_rear 4x15-20 r45 rp`,
     },
   },
 ];

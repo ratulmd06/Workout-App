@@ -1,3 +1,4 @@
+import { exercise } from "../data/exercises";
 import { describe, expect, it } from "vitest";
 import { daysPerWeek, LEVELS, PROGRAMS } from "../data/programs";
 import { addDays, weekStart } from "./dates";
@@ -62,6 +63,20 @@ describe("numbers", () => {
     expect(newRecords({ weight: 100, reps: 9, unit: "lb" }, old)).toEqual(["Estimated 1RM"]);
     expect(newRecords({ weight: 45.36, reps: 8, unit: "kg" }, old)).toEqual([]);
     expect(newRecords({ weight: 105, reps: 1, unit: "lb" }, old)).toEqual(["Heaviest lift"]);
+  });
+});
+
+describe("push, pull and legs stay apart", () => {
+  const allowed = {
+    push: ["Chest", "Shoulders", "Triceps"],
+    pull: ["Back", "Lower Back", "Rear Delts", "Traps", "Biceps", "Forearms"],
+    legs: ["Quads", "Hamstrings", "Glutes", "Calves", "Abductors", "Adductors", "Anterior Tibialis", "Core"],
+  };
+  it.each(["ppl", "ppl_variety"])("%s", (id) => {
+    for (const phases of Object.values(PROGRAMS.find((p) => p.id === id)!.phases)) for (const phase of phases) for (const day of phase.days) {
+      const group = allowed[day.id.split("_")[0] as keyof typeof allowed];
+      for (const e of day.exercises) expect(group, `${day.id} ${e.exerciseId}`).toContain(exercise(e.exerciseId).primary);
+    }
   });
 });
 
