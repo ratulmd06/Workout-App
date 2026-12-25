@@ -510,17 +510,18 @@ test("keeps age, height, level and weigh-in days in the profile", async ({ page 
 });
 
 test("asks for the basics once, after the first sign-in", async ({ page }) => {
-  const forget = async () => {
-    await page.evaluate(async () => {
+  const forget = async (how: "gone" | "deleted") => {
+    await page.evaluate(async (how) => {
       const store = JSON.parse(localStorage.getItem("demo-cloud-7")!);
-      store.records = store.records.filter((r: { id: string }) => r.id !== "setting:profile" && !r.id.startsWith("weigh"));
+      store.records = store.records.filter((r: { id: string }) => (how === "deleted" || r.id !== "setting:profile") && !r.id.startsWith("weigh"));
+      for (const r of store.records) if (r.id === "setting:profile") r.deleted = true;
       localStorage.setItem("demo-cloud-7", JSON.stringify(store));
       for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!);
-    });
+    }, how);
     await page.reload();
     await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
   };
-  await forget();
+  await forget("gone");
   await fits(page);
   await page.getByLabel("Name your partner sees").fill("Robin");
   await page.getByLabel("Date of birth").fill(`${new Date().getFullYear() - 1}-01-01`);
@@ -545,7 +546,7 @@ test("asks for the basics once, after the first sign-in", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
 
-  await forget();
+  await forget("deleted");
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
 });

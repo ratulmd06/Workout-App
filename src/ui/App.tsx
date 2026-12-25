@@ -126,7 +126,8 @@ function Main({ db, cloud, onSignOut }: { db: LocalDb; cloud: Cloud; onSignOut: 
   }, [db, open, openSets]);
 
   // Only after the first sync: before that, a new phone can't know that the questions were already answered.
-  const setup = useLiveQuery(async () => (await db.get<string | null>("lastSync", null)) !== null && !(await db.records.get("setting:profile")), [db]);
+  // A deleted profile asks again, so an account can start over.
+  const setup = useLiveQuery(async () => (await db.get<string | null>("lastSync", null)) !== null && (await db.records.get("setting:profile"))?.deleted !== false, [db]);
 
   if (open === undefined || custom === undefined || setup === undefined) return null;
   const shown = waiting === 0 || status === "Syncing…" ? status : synced ? "Saving…" : `${status} (${waiting} waiting)`;
