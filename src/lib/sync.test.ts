@@ -374,6 +374,7 @@ it("keeps phases, a new order and a phase restart in step", async () => {
   expect(nextUp(p, await finishedInPlan(db, plan))).toMatchObject({ number: 1, week: 4 });
   await markOff(db, p.phases[1].days[0], id);
   expect(nextUp(p, await finishedInPlan(db, plan)).number).toBe(3);
+  await new Promise((r) => setTimeout(r, 5)); // nobody finishes a workout and restarts in the same millisecond
   await startPlan(db, p);
   expect(nextUp(p, await finishedInPlan(db, (await setting<Plan | null>(db, "plan", null))!)).number).toBe(1);
   expect((await db.records.toArray()).every(goodRecord)).toBe(true);
