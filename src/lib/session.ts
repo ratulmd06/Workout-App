@@ -1,4 +1,4 @@
-import { type Day, repsText, SET_NAMES } from "../data/programs";
+import { type Day, SET_NAMES, targetText } from "../data/programs";
 import { editTime, localDate } from "./dates";
 import { detailsId, saveDetails } from "./details";
 import { clearDraft } from "./draft";
@@ -25,7 +25,7 @@ export async function startWorkout(db: LocalDb, day: Day, programId: string | nu
     let position = 0;
     const sets: SetRow[] = day.exercises.flatMap((e) => e.sets.map((s) => ({
       id: crypto.randomUUID(), workout_id: workout.id, exercise_id: e.exerciseId, position: position++,
-      series: e.series, tempo: e.tempo, set_type: s.type, target: repsText(s.reps),
+      series: e.series, tempo: e.tempo, set_type: s.type, target: targetText(s),
       rest: s.rest, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: now, dirty: 1 as const,
     })));
     await db.workouts.add(workout);
@@ -91,6 +91,20 @@ export async function addSet(db: LocalDb, after: SetRow) {
   });
 }
 
+/** Adds another exercise to the end of the open workout, for today only. */
+export async function addExercise(db: LocalDb, workout: WorkoutRow, exerciseId: string, unit: Unit) {
+  await db.transaction("rw", db.sets, async () => {
+    const rows = await db.sets.where("workout_id").equals(workout.id).sortBy("position");
+    const letters = rows.map((s) => s.series.charCodeAt(0)).filter((n) => n >= 65 && n < 90);
+    const series = String.fromCharCode(Math.max(64, ...letters) + 1);
+    const from = (rows.at(-1)?.position ?? -1) + 1;
+    await db.sets.bulkAdd([0, 1, 2].map((i): SetRow => ({
+      id: crypto.randomUUID(), workout_id: workout.id, exercise_id: exerciseId, position: from + i, series, set_type: "WRK",
+      target: "8-12", rest: 90, reps: null, weight: null, unit, done_at: null, deleted: false, updated_at: stamp(), dirty: 1,
+    })));
+  });
+}
+
 /** Only for a set that isn't logged. */
 export async function removeSet(db: LocalDb, id: string) {
   await db.transaction("rw", db.sets, async () => { if (!(await db.sets.get(id))?.done_at) await db.sets.delete(id); });
@@ -109,6 +123,9 @@ export async function deleteWorkout(db: LocalDb, id: string) {
     await db.records.where("id").equals(detailsId(id)).modify(drop);
   });
 }
+
+/** Counts down a hold, on the same clock as the rest. */
+export const startHold = (db: LocalDb, seconds: number, now = Date.now()) => db.put("rest", { startedAt: now, endsAt: now + seconds * 1000 } satisfies Rest);
 
 export async function untickSet(db: LocalDb, id: string) {
   await db.transaction("rw", db.sets, db.kv, async () => {

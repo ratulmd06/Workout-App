@@ -106,7 +106,7 @@ test("a workout in progress comes back after the phone's data is wiped", async (
   const card = page.getByRole("region").first();
   await card.getByLabel("Set 1 weight").fill("40");
   await card.getByRole("button", { name: "Set 1 done" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-4")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-4")!)), { timeout: 10000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("demo-cloud-5")!.includes('"openWorkout'.slice(1)) && /"weight":40/.test(localStorage.getItem("demo-cloud-5")!)), { timeout: 10000 }).toBe(true);
   await page.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name!); });
   await page.reload();
   await expect(page.getByText(/^1 of \d+ sets logged/)).toBeVisible();
@@ -114,44 +114,54 @@ test("a workout in progress comes back after the phone's data is wiped", async (
   await expect(page.getByRole("region").first().getByLabel("Set 1 weight")).toHaveValue("40");
 });
 
-test("builds a private program and starts it", async ({ page }) => {
+test("a program can't be edited or deleted, and changes during a workout stay in that workout", async ({ page }) => {
+  await tab(page, "More");
+  const base = { day: null, deleted: false, updated_at: "2026-12-01T00:00:00.000Z" };
+  const routine = (id: string, title: string) => ({ ...base, id, kind: "routine", data: { title, program: "program:block", exercises: [{ series: "A", exerciseId: "row", tempo: "3-0-1-0", sets: [[0, 0], [8, 8], [6, 6]].map((reps) => ({ type: "WRK", reps, rest: 60 })) }, { series: "B", exerciseId: "own-lift", sets: [{ type: "WRK", reps: [8, 8], rest: 60 }] }] } });
+  const file = { workouts: [], sets: [], records: [routine("w1", "Day One"), routine("w2", "Day Two"),
+    { ...base, id: "own-lift", kind: "exercise", data: { name: "Zercher Carry", primary: "Core", secondary: [], equipment: "Barbell" } },
+    { ...base, id: "program:block", kind: "setting", data: { value: { name: "My Block", level: "Intermediate", group: "Performance", about: "One long line about what this program is for, so it has to wrap on a phone.", rounds: 4, days: ["w1", "rest", "w2"] } } }] };
+  await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByText("Brought back 4 entries")).toBeVisible();
+  await tab(page, "Workout");
   await page.getByRole("button", { name: /^Workout Builder/ }).click();
-  for (const title of ["Day One", "Day Two"]) {
-    await page.getByRole("button", { name: "Build a Workout" }).click();
-    await page.getByLabel("Name", { exact: true }).fill(title);
-    await page.getByRole("button", { name: "Add Exercise" }).click();
-    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
-    await page.getByLabel("Set 1 reps").fill("Max");
-    await page.getByRole("button", { name: "Save workout" }).click();
-  }
+  await expect(page.getByText("Workouts you build show up here.")).toBeVisible();
   await page.getByRole("button", { name: "‹ Workout" }).click();
+  await page.getByRole("button", { name: /Exercise Library/ }).click();
+  await page.getByLabel("Search exercises").fill("zercher");
+  await page.getByRole("button", { name: /^Zercher Carry/ }).click();
+  await expect(page.getByRole("dialog").getByText("You haven't logged this one yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Delete/ })).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "‹ Workout" }).click();
+
   await menu(page, "Structured programs");
-  await page.getByRole("button", { name: "Build a Program" }).click();
-  await page.getByLabel("Program name").fill("My Block");
-  await page.getByLabel("Level").selectOption("Intermediate");
-  await page.getByLabel("Type").selectOption("Performance");
-  await page.getByLabel("Description").fill("One long line about what this program is for, so it has to wrap on a phone.");
-  await page.getByLabel("Times through").fill("4");
-  await page.getByRole("button", { name: "Add workout day" }).click();
-  await page.getByRole("button", { name: "Add rest day" }).click();
-  await page.getByRole("button", { name: "Add workout day" }).click();
-  await page.getByLabel("Day 3", { exact: true }).selectOption({ label: "Day Two" });
-  await fits(page);
-  await page.getByRole("button", { name: "Save program" }).click();
-  await expect(page.getByRole("button", { name: /^My Block/ })).toBeVisible();
   const types = page.getByRole("group", { name: "Type" });
   await types.getByRole("button", { name: "Show Prep" }).click();
   await expect(page.getByText("No programs yet.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^My Block/ })).toHaveCount(0);
   await types.getByRole("button", { name: "Performance" }).click();
   await page.getByRole("button", { name: /^My Block.*Intermediate/ }).click();
-  await expect(page.getByText("Intermediate", { exact: true })).toBeVisible();
   await expect(page.getByText(/^One long line/)).toBeVisible();
   await fits(page);
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page.getByText("Workout split")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Edit|Delete/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Start program" }).click();
-  await expect(page.getByRole("heading", { name: "Day One" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "My Block › Phase 1" })).toBeVisible();
-  await page.getByRole("button", { name: "Start Day 1" }).click();
+  await page.getByRole("button", { name: "View workout" }).click();
+  await expect(page.getByText("Reps: Max 8 6")).toBeVisible();
+  await expect(page.getByText("Tempo: 3/0/1/0")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Edit|Delete/ })).toHaveCount(0);
+  await fits(page);
+  await page.getByRole("button", { name: "Start Workout" }).click();
+
+  await page.getByRole("button", { name: "Options for Zercher Carry" }).click();
+  await page.getByRole("button", { name: "Leave out today" }).click();
+  await expect(page.getByRole("region", { name: "Zercher Carry" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add an exercise" }).click();
+  await page.getByLabel("Search exercises").fill("dip");
+  await page.getByRole("dialog").getByRole("button", { name: /^Dip/ }).click();
+  await expect(page.getByRole("region", { name: "Dip", exact: true })).toBeVisible();
+  await fits(page);
   const card = page.getByRole("region").first();
   await expect(card.getByLabel("Set 1 reps")).toHaveAttribute("placeholder", "Max");
   await card.getByLabel("Set 1 weight").fill("20");
@@ -160,6 +170,39 @@ test("builds a private program and starts it", async ({ page }) => {
   await page.getByRole("button", { name: "Finish" }).click();
   await page.getByRole("button", { name: "Save workout" }).click();
   await expect(page.getByRole("heading", { name: "Day Two" })).toBeVisible();
+  await page.getByRole("button", { name: "My Block › Phase 1" }).click();
+  await page.getByRole("button", { name: /Day One/ }).first().click();
+  await expect(page.getByText("Zercher Carry")).toBeVisible();
+  await expect(page.getByText("Dip", { exact: true })).toHaveCount(0);
+});
+
+test("finds an on-demand workout, keeps it as a favorite and holds a timed set", async ({ page }) => {
+  await page.getByRole("button", { name: /^On Demand/ }).click();
+  await expect(page.locator(".cards li")).toHaveCount(2);
+  await page.getByRole("button", { name: "Arms", exact: true }).click();
+  await expect(page.locator(".cards li")).toHaveCount(1);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await fits(page);
+  await page.getByRole("button", { name: /^Hotel Room Circuit/ }).click();
+  await expect(page.getByText("Time: 40s 40s 40s")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Edit|Delete/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Favorite" }).click();
+  await expect(page.getByRole("button", { name: "Favorite" })).toHaveAttribute("aria-pressed", "true");
+  await fits(page);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Favorites" }).click();
+  await page.getByRole("button", { name: /^Hotel Room Circuit ★/ }).click();
+  await page.getByRole("button", { name: "Start Workout" }).click();
+  const card = page.getByRole("region", { name: "Push-Up" });
+  await card.getByRole("button", { name: "Start the 40 second timer" }).first().click();
+  await expect(page.getByRole("timer")).toHaveText(/^0:(40|39)$/);
+  await card.getByRole("button", { name: "Set 1 done" }).click();
+  await expect(card.getByLabel("Set 1 seconds")).toHaveValue("40");
+  await fits(page);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("button", { name: "Sample Split › Phase 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start Day 1" })).toBeVisible();
 });
 
 test("looks at a later phase without leaving the current one", async ({ page }) => {
@@ -211,38 +254,6 @@ test("a plan from a removed program leaves the app working and the logs whole", 
   await page.getByRole("button", { name: "‹ Workout" }).click();
   await page.getByRole("button", { name: /Workout Logs/ }).click();
   await expect(page.locator("details")).toHaveCount(20);
-});
-
-test("a program's own workout is kept out of Workout Builder and edited in the program", async ({ page }) => {
-  await tab(page, "More");
-  const at = new Date().toISOString();
-  const file = { workouts: [], sets: [], records: [
-    { id: "w1", kind: "routine", day: null, deleted: false, updated_at: at, data: { title: "Heavy Day", program: "program:x", exercises: [{ series: "A", exerciseId: "bench", tempo: "3-0-1-0", sets: [10, 8, 6].map((n) => ({ type: "WRK", reps: [n, n], rest: 90 })) }] } },
-    { id: "program:x", kind: "setting", day: null, deleted: false, updated_at: at, data: { value: { name: "My Split", rounds: 3, days: ["w1", "rest", "rest", "rest", "rest", "rest", "rest"] } } },
-  ] };
-  await page.getByLabel("Bring back a backup").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
-  await expect(page.getByText(/Brought back 2/)).toBeVisible();
-  await tab(page, "Workout");
-  await page.getByRole("button", { name: /^Workout Builder/ }).click();
-  await expect(page.getByText("Push A")).toBeVisible();
-  await expect(page.getByText("Heavy Day")).toHaveCount(0);
-  await page.getByRole("button", { name: "‹ Workout" }).click();
-  await menu(page, "Structured programs");
-  await page.getByRole("button", { name: "Other", exact: true }).click();
-  await page.getByRole("button", { name: /^My Split/ }).click();
-  await page.getByRole("button", { name: /Heavy Day/ }).first().click();
-  await expect(page.getByText("Reps: 10 8 6")).toBeVisible();
-  await expect(page.getByText("Tempo: 3/0/1/0")).toBeVisible();
-  await page.getByRole("button", { name: "Edit workout" }).click();
-  await page.getByLabel("Name", { exact: true }).fill("Heavier Day");
-  await page.getByRole("button", { name: "Save workout" }).click();
-  await expect(page.getByRole("heading", { name: "Heavier Day" })).toBeVisible();
-  await fits(page);
-  await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Start program" }).click();
-  await expect(page.getByRole("button", { name: "My Split › Phase 1" })).toBeVisible();
-  await page.getByRole("button", { name: /^Workout Builder/ }).click();
-  await expect(page.getByText("Heavier Day")).toHaveCount(0);
 });
 
 test("shows every day, marks one off, changes the order and restarts", async ({ page }) => {

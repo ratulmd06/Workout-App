@@ -12,8 +12,7 @@ import { onDay, remove, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
 import { sharedStreak } from "../lib/streak";
 import type { SharedInfo } from "../lib/sync";
-import { Icon, Sheet, Stats } from "./bits";
-import { Chips } from "./Program";
+import { Chips, Icon, Sheet, Stats } from "./bits";
 import { Restart } from "./Restart";
 import type { GoTo } from "./Train";
 
@@ -106,7 +105,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
       ) : (
         <section>
           <h1>{hasPrograms ? "Pick a program" : "No programs yet"}</h1>
-          <p className="muted">{hasPrograms ? "Your next workout will show up here." : "Build one from your own workouts and your next workout will show up here."}</p>
+          <p className="muted">{hasPrograms ? "Your next workout will show up here." : "Bring back a backup that has programs under More, or start with an on-demand workout."}</p>
           <button className="primary" onClick={() => onGo("programs")}>Explore Programs</button>
         </section>
       )}
@@ -114,6 +113,7 @@ export function Home({ db, onOpen, onGo }: { db: LocalDb; onOpen: (id: string, a
         <Sheet title="Menu" side onClose={() => setMenu(false)}>
           <ul className="rows">
             <li><button onClick={close(() => onGo("programs"))}><b>Structured programs</b></button></li>
+            <li><button onClick={close(() => onGo("ondemand"))}><b>On demand</b></button></li>
             <li><button onClick={close(() => onGo("logs"))}><b>Workout logs</b></button></li>
             <li><button onClick={close(() => onGo("calendar"))}><b>Calendar</b></button></li>
             {prog && next && (

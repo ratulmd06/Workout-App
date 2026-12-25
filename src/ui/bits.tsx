@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { exerciseName } from "../data/exercises";
-import { type PlannedExercise, repsText } from "../data/programs";
+import { isTimed, type PlannedExercise, targetText } from "../data/programs";
 
 export function Sheet({ title, side, onClose, children }: { title: string; /** Slides in from the right, for menus. */ side?: boolean; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -53,7 +53,7 @@ export function download(name: string, text: string) {
 /** The target for every set, with the tempo under it. */
 export const Targets = ({ reps, tempo }: { reps: string[]; tempo?: string }) => (
   <div className="targets">
-    <p>Reps: {reps.map((r, i) => <span key={i}>{r}{" "}</span>)}</p>
+    <p>{reps.every(isTimed) ? "Time" : "Reps"}: {reps.map((r, i) => <span key={i}>{r}{" "}</span>)}</p>
     {tempo && <p className="muted">Tempo: {tempo.replaceAll("-", "/")}</p>}
   </div>
 );
@@ -71,7 +71,7 @@ export function ExerciseList({ exercises, onInfo }: { exercises: PlannedExercise
           <p className="split series"><span>{group.map((e) => e.series).join("/")} series</span>{group.length > 1 && <em>{["Superset", "Tri-set"][group.length - 2] ?? "Giant set"}</em>}</p>
           <ul>{group.map((e, i) => (
             <li key={i}>
-              <div><h3>{group.length > 1 && <b>{e.series} </b>}{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((x) => repsText(x.reps))} tempo={e.tempo} /></div>
+              <div><h3>{group.length > 1 && <b>{e.series} </b>}{exerciseName(e.exerciseId)}</h3><Targets reps={e.sets.map((x) => targetText(x))} tempo={e.tempo} /></div>
               {onInfo && <button className="more" aria-label={`About ${exerciseName(e.exerciseId)}`} onClick={() => onInfo(e.exerciseId)}>⋯</button>}
             </li>
           ))}</ul>
@@ -82,6 +82,7 @@ export function ExerciseList({ exercises, onInfo }: { exercises: PlannedExercise
 }
 
 const PATHS = {
+  star: "M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z",
   menu: "M4 7h16M8 12h12M4 17h16", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", restart: "M4 5v5h5M4.6 10a8 8 0 1 1-.4 4", check: "M5 12.5l4.5 4.5L19 7.5",
   lift: "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", date: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4", clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
@@ -92,6 +93,7 @@ export const Icon = ({ name }: { name: keyof typeof PATHS | "moon" }) => (
     : <path d={PATHS[name]} />}</svg>
 );
 
+export const Chips = ({ items }: { items: string[] }) => <ul className="chips">{items.map((m) => <li key={m}>{m}</li>)}</ul>;
 export const Stats = ({ items }: { items: [string | number, string][] }) => (
   <dl className="stats">{items.map(([value, name]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
 );

@@ -7,18 +7,20 @@ import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
 import { all, between, type Planned, type Rec, remove, save, setting } from "../lib/records";
 import { type Plan, startWorkout } from "../lib/session";
-import { looseRoutines, usedIn } from "../lib/ownPrograms";
+import { looseRoutines, onDemandRoutines } from "../lib/ownPrograms";
 import { type ProgramDay, routineDay } from "../lib/plan";
 import { ExerciseList, nice, Sheet } from "./bits";
 import { Builder, Rows, useFilter } from "./Builder";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { History } from "./History";
 import { Home } from "./Home";
+import { OnDemand } from "./OnDemand";
 import { ProgramPage } from "./Program";
 import { Programs } from "./Programs";
 
-type View = "home" | "programs" | "program" | "logs" | "library" | "builder" | "calendar";
+type View = "home" | "programs" | "program" | "ondemand" | "logs" | "library" | "builder" | "calendar";
 const PAGES: [View, string, string][] = [
+  ["ondemand", "On Demand", "Single workouts for any day"],
   ["logs", "Workout Logs", "Your past workouts"],
   ["library", "Exercise Library", "Search by muscle or equipment"],
   ["builder", "Workout Builder", "Make your own workouts"],
@@ -30,7 +32,9 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
   const [type, setType] = useState<string | null>(null);
   const [from, setFrom] = useState<View>("home");
   const [day, setDay] = useState<ProgramDay | null>(null);
-  const go = (next: View) => { setView(next); window.scrollTo(0, 0); };
+  const [kind, setKind] = useState("All");
+  const [demand, setDemand] = useState<string | null>(null);
+  const go = (next: View) => { setView(next); setDemand(null); window.scrollTo(0, 0); };
   const home = () => go("home");
   const openProgram = (id: string, at: ProgramDay | null = null) => { setProgramId(id); setDay(at); setFrom(view); go("program"); };
   if (view === "program") return <ProgramPage db={db} id={programId} at={day} onBack={() => go(from)} onStarted={home} />;
@@ -42,8 +46,9 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
   );
   return (
     <>
-      <button className="link back" onClick={home}>‹ Workout</button>
+      {!demand && <button className="link back" onClick={home}>‹ Workout</button>}
       {view === "programs" && <Programs db={db} type={type} onType={setType} onOpen={openProgram} />}
+      {view === "ondemand" && <OnDemand db={db} tag={kind} onTag={setKind} openId={demand} onOpen={(id) => { setDemand(id); window.scrollTo(0, 0); }} />}
       {view === "logs" && <History db={db} />}
       {view === "library" && <Library db={db} />}
       {view === "builder" && <Mine db={db} />}
@@ -51,30 +56,24 @@ export function WorkoutTab({ db }: { db: LocalDb }) {
     </>
   );
 }
-export type GoTo = (view: "programs" | "logs" | "calendar") => void;
+export type GoTo = (view: "programs" | "ondemand" | "logs" | "calendar") => void;
 
 function Mine({ db }: { db: LocalDb }) {
   const rows = useLiveQuery(() => looseRoutines(db), [db]);
   const [editing, setEditing] = useState<Rec<"routine"> | "new" | null>(null);
-  const [note, setNote] = useState("");
   if (!rows) return null;
   if (editing) return <Builder db={db} routine={editing === "new" ? null : editing} onClose={() => setEditing(null)} />;
   const start = async (r: Rec<"routine">) => { await startWorkout(db, routineDay(r.id, r.data), null, await setting<Unit>(db, "unit", "lb")); };
   return (
     <section>
       <div className="split"><h1>Your Workouts</h1><button onClick={() => setEditing("new")}>Build a Workout</button></div>
-      {note && <p role="alert" className="error">{note}</p>}
       {rows.length === 0 && <p className="muted">Workouts you build show up here.</p>}
       {rows.map((r) => (
         <details key={r.id}>
           <summary>{r.data.title}<span className="muted">{r.data.exercises.length} {r.data.exercises.length === 1 ? "exercise" : "exercises"}</span></summary>
           <ExerciseList exercises={r.data.exercises} />
           <button className="primary" onClick={() => start(r)}>Start workout</button>
-          <div className="split"><button onClick={() => setEditing(r)}>Edit</button><button className="danger" onClick={async () => {
-            const used = await usedIn(db, r.id);
-            if (used.length) setNote(`${r.data.title} is part of ${used.join(" and ")}. Take it out of the program first.`);
-            else { setNote(""); await remove(db, r.id); }
-          }}>Delete</button></div>
+          <div className="split"><button onClick={() => setEditing(r)}>Edit</button><button className="danger" onClick={() => remove(db, r.id)}>Delete</button></div>
         </details>
       ))}
     </section>
@@ -132,7 +131,7 @@ function Calendar({ db }: { db: LocalDb }) {
   const data = useLiveQuery(async () => ({
     done: await db.workouts.where("local_date").between(first, last, true, true).filter((w) => w.finished_at !== null && !w.deleted).toArray(),
     planned: await between(db, "planned", first, last),
-    routines: await looseRoutines(db),
+    routines: [...await looseRoutines(db), ...await onDemandRoutines(db)],
     plan: await setting<Plan | null>(db, "plan", null),
   }), [db, first, last]);
   if (!data) return null;

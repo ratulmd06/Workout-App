@@ -1,18 +1,15 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useRef, useState } from "react";
 import { type Phase, program } from "../data/programs";
-import { localDate } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import type { Unit } from "../lib/metrics";
-import { type OwnProgram, ownPrograms, removeProgram, reorder, REST } from "../lib/ownPrograms";
+import { reorder, REST } from "../lib/ownPrograms";
 import { dayFacts, finishedInPlan, nextUp, noteFinishedProgram, type ProgramDay, programDays, span, startPlan } from "../lib/plan";
-import { all, type Rec, save, setting } from "../lib/records";
+import { setting } from "../lib/records";
 import { markOff, type Plan, startWorkout } from "../lib/session";
-import { Ask, ExerciseList, Icon, nice, Sheet, Stats } from "./bits";
-import { Builder } from "./Builder";
-import { ExerciseSheet } from "./ExerciseSheet";
-import { ProgramBuilder } from "./ProgramBuilder";
+import { Ask, Icon, Sheet, Stats } from "./bits";
 import { Restart } from "./Restart";
+import { WorkoutView } from "./WorkoutView";
 
 const weeksText = ({ weeks: [a, b] }: Phase) => (a === b ? `Week ${a}` : `Weeks ${a}–${b}`);
 
@@ -26,11 +23,9 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
   const [phaseAt, setPhaseAt] = useState<number | null>(at && prog ? prog.phases.indexOf(at.phase) : null);
   const [seen, setSeen] = useState<number | null>(at?.number ?? null);
   const [tab, setTab] = useState<"Overview" | "Program">("Program");
-  const [editing, setEditing] = useState<OwnProgram | null>(null);
-  const [sheet, setSheet] = useState<"phase" | "restart" | "delete" | null>(null);
+  const [sheet, setSheet] = useState<"phase" | "restart" | null>(null);
   const [switchTo, setSwitchTo] = useState<Phase | null>(null);
   if (!state || !prog) return null;
-  if (editing) return <ProgramBuilder db={db} id={id} own={editing} onClose={() => setEditing(null)} />;
 
   const { finished } = state;
   const next = finished === null ? null : nextUp(prog, finished);
@@ -78,10 +73,6 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
           <ol className="splitdays">{cycle.map((d) => <li key={d.number}>{d.day ? <small>D{d.number}</small> : <Icon name="moon" />}{d.day?.title ?? "Recovery"}</li>)}</ol>
           <h2>Equipment list ({equipment.length})</h2>
           <p className="muted">{equipment.join(", ") || "Shows up once the workouts have exercises."}</p>
-          <div className="split">
-            <button onClick={async () => setEditing((await ownPrograms(db)).find((p) => p.id === id) ?? null)}>Edit program</button>
-            <button className="danger" onClick={() => setSheet("delete")}>Delete program</button>
-          </div>
         </section>
       )}
       <div className="dock">
@@ -95,7 +86,6 @@ export function ProgramPage({ db, id, at, onBack, onStarted }: { db: LocalDb; id
         </Sheet>
       )}
       {sheet === "restart" && next && <Restart db={db} prog={prog} phase={next.phase} onClose={() => { setSheet(null); setPhaseAt(null); }} />}
-      {sheet === "delete" && <Ask title={`Delete ${prog.name}?`} text="Workouts you finished stay in your logs." yes="Delete" onClose={() => setSheet(null)} onYes={async () => { await removeProgram(db, id); onBack(); }} />}
       {switchTo && <Ask title={`Switch to ${switchTo.name}?`} text={`${switchTo.name} starts from day 1. Everything you finished stays in your logs.`} yes="Switch" onClose={() => setSwitchTo(null)}
         onYes={async () => { await startPlan(db, prog, switchTo); setPhaseAt(prog.phases.indexOf(switchTo)); setSwitchTo(null); }} />}
     </>
@@ -151,57 +141,16 @@ function DayList({ days, done, fixed, nextNumber, onOpen, onMove }: {
 
 function WorkoutPage({ db, at, programId, next, onBack, onDone }: { db: LocalDb; at: ProgramDay; programId: string; next: ReturnType<typeof nextUp> | null; onBack: () => void; onDone: () => void }) {
   const day = at.day!;
-  const facts = dayFacts(day);
-  const [info, setInfo] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"schedule" | "history" | "off" | null>(null);
-  const [workout, setWorkout] = useState<Rec<"routine"> | null>(null);
-  const [date, setDate] = useState(localDate());
-  const [note, setNote] = useState("");
-  const past = useLiveQuery(() => db.workouts.filter((w) => w.day_id === day.id && w.finished_at !== null && !w.deleted).sortBy("started_at"), [db, day.id], []);
-  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(""), 4000); return () => clearTimeout(t); }, [note]);
-  if (workout) return <Builder db={db} routine={workout} onClose={() => setWorkout(null)} />;
+  const [asking, setAsking] = useState(false);
   const isNext = next !== null && !next.done && next.phase === at.phase && next.number === at.number;
-  const edit = async () => setWorkout((await all(db, "routine")).find((r) => r.id === day.id) ?? null);
   return (
     <>
-      <div className="pagebar"><button className="round" aria-label="Back" onClick={onBack}><Icon name="back" /></button><button className="round text" onClick={edit}>Edit workout</button></div>
-      <header className="hero"><p className="muted">{at.phase.name}, week {at.week}, day {at.number}</p><h1>{day.title}</h1><Chips items={facts.muscles} /></header>
-      <div className="actions">
-        <button onClick={() => setSheet("schedule")}><Icon name="date" />Schedule</button>
-        <button onClick={() => setSheet("history")}><Icon name="clock" />History</button>
-        <button disabled={!isNext} onClick={() => setSheet("off")}><Icon name="check" />Mark Off</button>
-      </div>
-      <p role="status" className="muted center">{note}</p>
-      <h2>Workout Overview</h2>
-      {day.exercises.length === 0 ? <p className="muted">No exercises yet. Tap Edit workout to add them.</p> : (
-        <>
-          <Stats items={[[facts.exercises, "Exercises"], [facts.sets, "Sets"], [facts.minutes, "Minutes"]]} />
-          <ExerciseList exercises={day.exercises} onInfo={setInfo} />
-          <h2>Equipment list ({facts.equipment.length})</h2>
-          <p className="muted">{facts.equipment.join(", ")}</p>
-          {!isNext && <p className="muted">{next ? "This isn't your next day, so it's logged as an extra workout and your program stays where it is." : "Start the program first if you want it to keep track of your days."}</p>}
-          <div className="dock"><button className="primary" onClick={async () => startWorkout(db, day, isNext ? programId : null, await setting<Unit>(db, "unit", "lb"))}>Start Workout</button></div>
-        </>
-      )}
-      {info && <ExerciseSheet db={db} id={info} onClose={() => setInfo(null)} />}
-      {sheet === "schedule" && (
-        <Sheet title="Schedule" onClose={() => setSheet(null)}>
-          <label>Day<input type="date" min={localDate()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <button className="primary" disabled={!date || date < localDate()} onClick={async () => {
-            await save(db, "planned", { title: day.title, programId, level: "Intermediate", dayId: day.id }, date);
-            setSheet(null); setNote(`Scheduled for ${nice(date)}`);
-          }}>Add to calendar</button>
-        </Sheet>
-      )}
-      {sheet === "history" && (
-        <Sheet title={`${day.title} history`} onClose={() => setSheet(null)}>
-          {past.length === 0 ? <p className="muted">You haven't done this one yet.</p> : <ol className="plain">{[...past].reverse().map((w) => <li key={w.id}>{nice(w.local_date)}<span>Completed</span></li>)}</ol>}
-        </Sheet>
-      )}
-      {sheet === "off" && <Ask title={`Mark day ${at.number} as done?`} text="It counts as a finished workout without any sets. To undo it, delete it from Workout Logs." yes="Mark Off" onClose={() => setSheet(null)}
+      <WorkoutView db={db} day={day} kicker={`${at.phase.name}, week ${at.week}, day ${at.number}`} programId={isNext ? programId : null} onBack={onBack}
+        planned={{ title: day.title, programId, level: "Intermediate", dayId: day.id }}
+        note={isNext ? undefined : next ? "This isn't your next day, so it's logged as an extra workout and your program stays where it is." : "Start the program first if you want it to keep track of your days."}
+        action={<button disabled={!isNext} onClick={() => setAsking(true)}><Icon name="check" />Mark Off</button>} />
+      {asking && <Ask title={`Mark day ${at.number} as done?`} text="It counts as a finished workout without any sets. To undo it, delete it from Workout Logs." yes="Mark Off" onClose={() => setAsking(false)}
         onYes={async () => { await markOff(db, day, programId); await noteFinishedProgram(db); onDone(); }} />}
     </>
   );
 }
-
-export const Chips = ({ items }: { items: string[] }) => <ul className="chips">{items.map((m) => <li key={m}>{m}</li>)}</ul>;

@@ -18,7 +18,7 @@ export const SET_HELP: Record<SetType, string> = {
   PFI: "Hold a stretch under load until it's tough, then do as many reps as you can.",
 };
 
-export interface PlannedSet { type: SetType; reps: [number, number]; rest: number }
+export interface PlannedSet { type: SetType; reps: [number, number]; rest: number; /** Held for time: `reps` counts seconds. */ timed?: boolean }
 export interface PlannedExercise { series: string; exerciseId: string; tempo?: string; sets: PlannedSet[] }
 export interface Day { id: string; title: string; exercises: PlannedExercise[] }
 export interface Phase {
@@ -40,4 +40,6 @@ let mine: Program[] = [];
 export function setOwnPrograms(list: Program[]) { mine = list; }
 export const program = (id: string) => mine.find((p) => p.id === id);
 /** 0 to 0 means as many as possible. */
-export const repsText = ([low, high]: [number, number]) => (high === 0 ? "Max" : low === high ? `${low}` : `${low}-${high}`);
+export const targetText = ({ reps: [low, high], timed }: Pick<PlannedSet, "reps" | "timed">) => (high === 0 ? "Max" : low === high ? `${low}` : `${low}-${high}`) + (timed && high ? "s" : "");
+/** Whether a target is a hold, such as "45s". */
+export const isTimed = (target: string) => target.endsWith("s");

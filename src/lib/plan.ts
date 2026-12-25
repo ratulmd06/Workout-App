@@ -28,7 +28,7 @@ const LIFT_SECONDS = 40;
 /** Sets, a rough length in minutes, and the muscles a workout trains, most used first. */
 export function dayFacts(day: Day) {
   const sets = day.exercises.flatMap((e) => e.sets);
-  const seconds = sets.reduce((n, s) => n + LIFT_SECONDS + s.rest, 0);
+  const seconds = sets.reduce((n, s) => n + (s.timed ? s.reps[1] : LIFT_SECONDS) + s.rest, 0);
   const used = day.exercises.map((e) => exerciseInfo(e.exerciseId));
   return {
     exercises: day.exercises.length, sets: sets.length, minutes: Math.ceil(seconds / 300) * 5,

@@ -3,6 +3,7 @@ import { exerciseInfo } from "../data/exercises";
 import { localDate } from "../lib/dates";
 import type { LocalDb } from "../lib/db";
 import { best, type Unit } from "../lib/metrics";
+import { exerciseInUse } from "../lib/ownPrograms";
 import { remove, setting } from "../lib/records";
 import { history } from "../lib/session";
 import { nice, Sheet, Steps } from "./bits";
@@ -13,7 +14,7 @@ export function ExerciseSheet({ db, id, onClose }: { db: LocalDb; id: string; on
   const data = useLiveQuery(async () => {
     const unit = await setting<Unit>(db, "unit", "lb");
     const lifts = await history(db, id);
-    return { unit, lifts, record: best(lifts, unit), own: Boolean(await db.records.get(id)) };
+    return { unit, lifts, record: best(lifts, unit), own: Boolean(await db.records.get(id)) && !await exerciseInUse(db, id) };
   }, [db, id]);
   if (!data) return null;
   return (

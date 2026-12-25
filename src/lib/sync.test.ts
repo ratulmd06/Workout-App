@@ -11,7 +11,7 @@ import { makeBackup, restoreBackup } from "./backup";
 import { findDraft, resumeDraft, saveDraft } from "./draft";
 import { goodRecord } from "./check";
 import { detailsId, saveOldDetails } from "./details";
-import { ownPrograms, reorder, REST, saveProgram, toProgram, usedIn } from "./ownPrograms";
+import { exerciseInUse, looseRoutines, ownPrograms, reorder, REST, saveProgram, toProgram } from "./ownPrograms";
 import { nextUp, startPlan } from "./plan";
 import { sync, unsent } from "./sync";
 
@@ -346,7 +346,8 @@ describe("own programs", () => {
     expect(Array.from({ length: 6 }, (_, i) => nextUp(p, i).day.title)).toEqual(["One", "Two", "One", "One", "Two", "One"]);
     expect(nextUp(p, 3).number).toBe(5);
     expect(nextUp(p, 6).done).toBe(true);
-    expect(await usedIn(fresh, a)).toEqual(["Mine"]);
+    expect((await looseRoutines(fresh)).map((r) => r.data.title)).toEqual([]);
+    expect(await exerciseInUse(fresh, day.exercises[0].exerciseId)).toBe(true);
     expect(toProgram(own.id, own, [])).toBeNull();
   });
 });

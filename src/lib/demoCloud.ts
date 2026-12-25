@@ -14,7 +14,7 @@ export const DEMO_PEOPLE = [
   { id: "demo-alex", name: "Alex", email: "alex@example.com" },
   { id: "demo-sam", name: "Sam", email: "sam@example.com" },
 ];
-const KEY = "demo-cloud-4";
+const KEY = "demo-cloud-5";
 const SESSION = "demo-session";
 
 /** A sample program for the made-up people. Real accounts start with none. */
@@ -29,6 +29,13 @@ const SAMPLE: { id: string; title: string; exercises: PlannedExercise[] }[] = [
   { id: "sample-pull-a", title: "Pull A", exercises: [lift("A", "row", 3, [8, 10], 150, 2), lift("B", "pulldown", 3, [10, 12], 90), lift("C1", "cable_rear", 3, [12, 15], 15), lift("C2", "db_curl", 3, [10, 12], 60)] },
   { id: "sample-legs-a", title: "Legs A", exercises: [lift("A", "squat", 3, [6, 8], 180, 2), lift("B", "rdl", 3, [8, 10], 120), lift("C", "leg_ext", 3, [12, 15], 60), lift("D", "seat_calf", 4, [12, 15], 45)] },
   { id: "sample-push-b", title: "Push B", exercises: [lift("A", "machine_shoulder", 3, [8, 10], 150, 2), lift("B", "plate_press", 3, [8, 12], 90), lift("C", "cable_fly", 3, [12, 15], 60), lift("D", "rope_ext", 3, [10, 12], 60)] },
+];
+const held = (series: string, exerciseId: string, count: number, seconds: number, rest: number): PlannedExercise => ({
+  series, exerciseId, sets: Array.from({ length: count }, () => ({ type: "WRK" as const, reps: [seconds, seconds] as [number, number], rest, timed: true })),
+});
+const ON_DEMAND = [
+  { id: "sample-hotel", title: "Hotel Room Circuit", exercises: [held("A", "jump_squat", 3, 30, 30), held("B", "pushup", 3, 40, 40), held("C", "ab_wheel", 3, 30, 30)], onDemand: { level: "Beginner", order: 1, tags: ["Short", "Light equipment"], about: "No gym, no problem." } },
+  { id: "sample-arms", title: "Quick Arms", exercises: [lift("A", "close_bench", 3, [8, 10], 90), lift("B", "incline_curl", 3, [10, 12], 60), lift("C", "rope_pushdown", 3, [12, 15], 45), lift("D", "hammer", 3, [12, 15], 45)], onDemand: { level: "Intermediate", order: 2, tags: ["Arms", "Short"] } },
 ];
 const SAMPLE_PROGRAM = { name: "Sample Split", group: "Physique", rounds: 4, days: ["sample-push-a", "sample-pull-a", "rest", "sample-legs-a", "sample-push-b", "rest", "rest"] };
 
@@ -58,7 +65,7 @@ function seed(): Store {
     }
     const add = (id: string, kind: CloudRecord["kind"], day: string | null, data: object) =>
       store.records.push({ id, kind, day, data, user_id: p.id, deleted: false, updated_at: `${addDays(monday, -40)}T00:00:00.000Z`, synced_at: `${addDays(monday, -40)}T00:00:00.000Z` });
-    for (const { id, ...workout } of SAMPLE) add(id, "routine", null, workout);
+    for (const { id, ...workout } of [...SAMPLE, ...ON_DEMAND]) add(id, "routine", null, workout);
     add("program:sample", "setting", null, { value: SAMPLE_PROGRAM });
     add("setting:plan", "setting", null, { value: { programId: "program:sample", level: "Intermediate", startedOn: `${monday}T00:00:00.000Z` } });
     const alex = p.name === "Alex";

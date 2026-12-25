@@ -2,10 +2,10 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import { exerciseInfo as exercise } from "../data/exercises";
 import type { LocalDb, SetRow, WorkoutRow } from "../lib/db";
-import { toUnit } from "../lib/metrics";
+import { toUnit, type Unit } from "../lib/metrics";
 import { setting } from "../lib/records";
-import { SET_HELP } from "../data/programs";
-import { addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, tickSet, untickSet } from "../lib/session";
+import { isTimed, SET_HELP } from "../data/programs";
+import { addExercise, addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, removeSet, swapExercise, type Rest, restLeft, setName, startHold, tickSet, untickSet } from "../lib/session";
 import { Sheet, Steps, Targets } from "./bits";
 import { PickExercise } from "./Builder";
 import { ExerciseSheet } from "./ExerciseSheet";
@@ -68,6 +68,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
   }, [resting, rest, sound]);
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState<"finish" | "discard" | null>(null);
+  const [adding, setAdding] = useState(false);
   if (!sets) return null;
 
   const groups: SetRow[][] = [];
@@ -93,6 +94,8 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
       <main>
         {groups.map((g) => <ExerciseCard key={g[0].id} db={db} sets={g} onRecord={(r) =>
           setMessage(r.length ? `New record: ${exercise(g[0].exercise_id).name}, ${r.join(" and ")}` : "")} />)}
+        <button onClick={() => setAdding(true)}>Add an exercise</button>
+        <p className="muted">Changes here count for today only. The workout itself stays as it is.</p>
         <button className="link danger" onClick={() => setAsking("discard")}>Discard workout</button>
       </main>
       <footer className="rest">
@@ -105,6 +108,7 @@ export function Logger({ db, workout, status, onFinished }: { db: LocalDb; worko
           </div>
         )}
       </footer>
+      {adding && <PickExercise onClose={() => setAdding(false)} onPick={async (id) => { await addExercise(db, workout, id, await setting<Unit>(db, "unit", "lb")); setAdding(false); }} />}
       {asking && (
         <div className="sheet" role="dialog" aria-modal="true" aria-label={asking === "finish" ? "Finish workout" : "Discard workout"}>
           <div>
@@ -146,7 +150,7 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
         </details>
       )}
       <p className="muted">{info.primary}. {last ? `Last time ${suggested} ${unit} × ${last.reps}` : "First time"}</p>
-      <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} onRecord={onRecord} />)}</ul>
+      <ul>{sets.map((s, i) => <SetLine key={s.id} db={db} set={s} number={i + 1} suggested={suggested} unloaded={info.equipment === "Bodyweight" || info.equipment === "Band"} onRecord={onRecord} />)}</ul>
       {noted.note && <p className="muted">Note: {noted.note}</p>}
       {sheet === "more" && (
         <Sheet title={info.name} onClose={() => setSheet(null)}>
@@ -154,6 +158,7 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
           <button onClick={() => addSet(db, sets[sets.length - 1])}>Add a set</button>
           <button disabled={sets.length < 2 || !open.length} onClick={() => removeSet(db, open[open.length - 1].id)}>Remove the last open set</button>
           <button disabled={!open.length} onClick={() => setSheet("swap")}>Swap for another exercise</button>
+          <button disabled={!open.length} onClick={async () => { setSheet(null); for (const s of open) await removeSet(db, s.id); }}>{open.length < sets.length ? "Leave out the open sets today" : "Leave out today"}</button>
           <button onClick={() => setSheet("info")}>History and records</button>
           <h2>Set types here</h2>
           {[...new Set(sets.map((s) => s.set_type))].map((t) => <p key={t}><b>{setName({ ...sets[0], set_type: t })}.</b> {SET_HELP[t]}</p>)}
@@ -167,14 +172,15 @@ function ExerciseCard({ db, sets, onRecord }: { db: LocalDb; sets: SetRow[]; onR
 
 const parse = (text: string) => (text.trim() === "" ? null : Number(text.replace(",", ".")));
 
-function SetLine({ db, set, number, suggested, onRecord }:
-  { db: LocalDb; set: SetRow; number: number; suggested: number | null; onRecord: (r: string[]) => void }) {
+function SetLine({ db, set, number, suggested, unloaded, onRecord }:
+  { db: LocalDb; set: SetRow; number: number; suggested: number | null; /** Nothing to load, so an empty weight means 0. */ unloaded: boolean; onRecord: (r: string[]) => void }) {
   // Text state so that "12." survives typing. The number is saved on each key.
   const [weight, setWeight] = useState(set.weight?.toString() ?? "");
   const [reps, setReps] = useState(set.reps?.toString() ?? "");
   const [error, setError] = useState("");
   const done = set.done_at !== null;
-  const hint = set.set_type === "WRM" || suggested === null ? "" : String(suggested);
+  const timed = isTimed(set.target);
+  const hint = suggested !== null && set.set_type !== "WRM" ? String(suggested) : unloaded ? "0" : "";
   const save = (key: "weight" | "reps", text: string) => {
     (key === "weight" ? setWeight : setReps)(text);
     const n = parse(text);
@@ -186,7 +192,7 @@ function SetLine({ db, set, number, suggested, onRecord }:
     try {
       if (done) { await untickSet(db, set.id); return; }
       const w = parse(weight || hint);
-      const r = parse(reps || set.target.split("-").at(-1)!);
+      const r = parse(reps || set.target.replace("s", "").split("-").at(-1)!);
       if (w === null) { setError("Enter a weight. Use 0 for bodyweight"); return; }
       onRecord(await tickSet(db, set.id, r!, w));
       setWeight(String(w)); setReps(String(r));
@@ -196,7 +202,8 @@ function SetLine({ db, set, number, suggested, onRecord }:
     <li className={done ? "done" : ""}>
       <span className="num">{number}<small>{setName(set)}</small></span>
       <label><span>{set.unit}</span><input inputMode="decimal" aria-label={`Set ${number} weight`} disabled={done} placeholder={hint || "0"} value={weight} onChange={(e) => save("weight", e.target.value)} /></label>
-      <label><span>reps</span><input inputMode="numeric" aria-label={`Set ${number} reps`} disabled={done} placeholder={set.target} value={reps} onChange={(e) => save("reps", e.target.value)} /></label>
+      <label><span>{timed ? "sec" : "reps"}</span><input inputMode="numeric" aria-label={`Set ${number} ${timed ? "seconds" : "reps"}`} disabled={done} placeholder={set.target} value={reps} onChange={(e) => save("reps", e.target.value)} /></label>
+      {timed && !done && <button className="hold" onClick={() => { openAudio(); void startHold(db, parse(reps || set.target.replace("s", "").split("-").at(-1)!) ?? 0); }}>Start the {set.target.replace("s", "")} second timer</button>}
       <button className="tick" aria-label={`Set ${number} done`} aria-pressed={done} onClick={tick}>✓</button>
       {error && <p role="alert" className="error">{error}</p>}
     </li>

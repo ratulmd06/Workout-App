@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { allExercises, EQUIPMENT, type Exercise, exerciseName, MUSCLES } from "../data/exercises";
-import { repsText, type SetType, SET_NAMES } from "../data/programs";
+import { type SetType, SET_NAMES, targetText } from "../data/programs";
 import type { LocalDb } from "../lib/db";
 import { type Rec, type Routine, save } from "../lib/records";
 import { Sheet } from "./bits";
@@ -10,7 +10,7 @@ interface Draft { exerciseId: string; tempo: string; joined: boolean; sets: Draf
 
 export function parseReps(text: string): [number, number] | null {
   if (/^\s*(max|failure|∞)\s*$/i.test(text)) return [0, 0];
-  const m = /^\s*(\d{1,3})\s*(?:[-–]\s*(\d{1,3}))?\s*$/.exec(text);
+  const m = /^\s*(\d{1,3})\s*(?:[-–]\s*(\d{1,3}))?\s*s?\s*$/i.exec(text);
   if (!m) return null;
   const lo = Number(m[1]);
   const hi = m[2] === undefined ? lo : Number(m[2]);
@@ -31,7 +31,7 @@ export function Builder({ db, routine, onClose }: { db: LocalDb; routine: Rec<"r
   const [title, setTitle] = useState(routine?.data.title ?? "");
   const [drafts, setDrafts] = useState<Draft[]>(() => (routine?.data.exercises ?? []).map((e, i, list) => ({
     exerciseId: e.exerciseId, tempo: e.tempo ?? "", joined: i > 0 && e.series.length > 1 && list[i - 1].series[0] === e.series[0],
-    sets: e.sets.map((s) => ({ type: s.type, reps: repsText(s.reps), rest: String(s.rest) })),
+    sets: e.sets.map((s) => ({ type: s.type, reps: targetText(s), rest: String(s.rest) })),
   })));
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState("");
@@ -52,9 +52,9 @@ export function Builder({ db, routine, onClose }: { db: LocalDb; routine: Rec<"r
       for (const s of d.sets) {
         const reps = parseReps(s.reps);
         const rest = Number(s.rest);
-        if (!reps) { setError(`${exerciseName(d.exerciseId)}: write reps like 8, 8-12 or Max`); return; }
+        if (!reps) { setError(`${exerciseName(d.exerciseId)}: write reps like 8, 8-12, Max or 45s`); return; }
         if (!Number.isInteger(rest) || rest < 0 || rest > 900 || s.rest.trim() === "") { setError(`${exerciseName(d.exerciseId)}: rest must be 0 to 900 seconds`); return; }
-        sets.push({ type: s.type, reps, rest });
+        sets.push({ type: s.type, reps, rest, ...(/s\s*$/i.test(s.reps) ? { timed: true } : {}) });
       }
       exercises.push({ series: series[i], exerciseId: d.exerciseId, tempo: d.tempo.trim() || undefined, sets });
     }

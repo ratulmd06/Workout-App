@@ -23,7 +23,7 @@ export function useFacts(db: LocalDb) {
     const weighs = (await all(db, "weigh")).sort((a, b) => a.data.at.localeCompare(b.data.at));
     const me = await db.get<Me>("me", { name: "", goal: 4 });
     const programs = (await setting<string[]>(db, "finishedPrograms", [])).length;
-    const routines = (await all(db, "routine")).length;
+    const routines = (await all(db, "routine")).filter((r) => !r.data.onDemand).length;
     return { workouts, sets, weighs, unit: await setting<Unit>(db, "unit", "lb"),
       facts: facts(workouts, sets, weighs.map((w) => w.day!), me.goal, programs, routines) };
   }, [db]);

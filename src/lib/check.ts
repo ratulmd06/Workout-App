@@ -35,7 +35,7 @@ function goodSetting(id: string, v: unknown): boolean {
     case "setting:openWorkout": return v === null || (obj(v) && goodWorkout(v.workout) && list(v.sets, goodSet));
     case "setting:body": return v === null || (obj(v) && text(v.sex, v.birth, v.activity, v.goal) && numbers(v.heightCm));
     case "setting:macros": return v === null || (obj(v) && numbers(v.kcal, v.protein, v.carbs, v.fat));
-    case "setting:finishedPrograms": return list(v, (x) => text(x));
+    case "setting:finishedPrograms": case "setting:favorites": return list(v, (x) => text(x));
     case "setting:unit": return unit(v);
     default: return true;
   }
@@ -45,7 +45,7 @@ const KINDS: Record<Kind, (d: Any, r: Any) => boolean> = {
   weigh: (d, r) => date(r.day) && numbers(d.weight) && unit(d.unit) && time(d.at),
   food: (d, r) => date(r.day) && food(d),
   savedFood: (d) => nutrients(d) && (d.items === undefined || list(d.items, food)),
-  routine: (d) => text(d.title) && list(d.exercises, planned),
+  routine: (d) => text(d.title) && list(d.exercises, planned) && (d.onDemand === undefined || (obj(d.onDemand) && text(d.onDemand.level) && numbers(d.onDemand.order) && list(d.onDemand.tags, (x) => text(x)))),
   exercise: (d) => text(d.name, d.primary, d.equipment) && list(d.secondary, (x) => text(x)) && (d.how === undefined || text(d.how)) && (d.move === undefined || text(d.move)),
   planned: (d, r) => date(r.day) && text(d.title),
   setting: (d, r) => goodSetting(r.id as string, d.value),
