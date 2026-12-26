@@ -18,7 +18,7 @@ low_fly|Low-to-High Cable Fly|Chest|Shoulders|Cable
 pec_deck|Pec Deck|Chest||Machine
 db_fly|Dumbbell Fly|Chest|Shoulders|Dumbbell
 dip|Dip|Chest|Triceps,Shoulders|Bodyweight
-pushup|Push-Up|Chest|Triceps,Core|Bodyweight
+pushup|Push Up|Chest|Triceps,Core|Bodyweight
 pullover|Dumbbell Pullover|Chest|Back|Dumbbell
 deadlift|Deadlift|Back|Glutes,Hamstrings,Traps|Barbell
 row|Barbell Row|Back|Biceps,Rear Delts|Barbell
@@ -32,7 +32,7 @@ pulldown|Lat Pulldown|Back|Biceps|Cable
 close_pulldown|Close-Grip Pulldown|Back|Biceps|Cable
 straight_pulldown|Straight-Arm Pulldown|Back|Triceps|Cable
 rack_pull|Rack Pull|Back|Traps,Glutes|Barbell
-back_ext|Back Extension|Lower Back|Glutes,Hamstrings|Bodyweight
+back_ext|45° Back Extension|Lower Back|Glutes,Hamstrings|Bodyweight
 shrug|Dumbbell Shrug|Traps|Forearms|Dumbbell
 ohp|Overhead Press|Shoulders|Triceps,Core|Barbell
 push_press|Push Press|Shoulders|Triceps,Quads|Barbell
@@ -59,7 +59,7 @@ cable_curl|Cable Curl|Biceps|Forearms|Cable
 rev_curl|Reverse Curl|Forearms|Biceps|Barbell
 wrist_curl|Wrist Curl|Forearms||Dumbbell
 squat|Back Squat|Quads|Glutes,Core|Barbell
-front_squat|Front Squat|Quads|Core,Glutes|Barbell
+front_squat|Barbell Front Squat|Quads|Core,Glutes|Barbell
 pause_squat|Paused Squat|Quads|Glutes,Core|Barbell
 box_squat|Box Squat|Quads|Glutes,Hamstrings|Barbell
 goblet|Goblet Squat|Quads|Glutes,Core|Dumbbell
@@ -102,11 +102,11 @@ rope_front|Rope Front Raise|Shoulders|Chest|Cable
 rope_pushdown|Rope Pushdown|Triceps||Cable
 single_pushdown|Single-Arm Reverse-Grip Pushdown|Triceps||Cable
 high_row|Machine High Row|Back|Rear Delts,Biceps|Machine
-chest_tbar|Chest-Supported T-Bar Row|Back|Rear Delts,Traps|Plate loaded
+chest_tbar|Chest Supported T-Bar Row|Back|Rear Delts,Traps|Plate loaded
 neutral_pullup|Neutral-Grip Pull-Up|Back|Biceps|Bodyweight
 cable_rear|Single-Arm Reverse Cable Fly|Rear Delts|Back|Cable
 lying_face_pull|Lying Face Pull|Rear Delts|Traps|Cable
-spider_curl|Spider Curl|Biceps|Forearms|Dumbbell
+spider_curl|35° Incline DB Spider Curl|Biceps|Forearms|Dumbbell
 cross_hammer|Cross-Body Hammer Curl|Biceps|Forearms|Dumbbell
 belt_squat|Belt Squat|Quads|Glutes|Machine
 sissy|Sissy Squat|Quads||Bodyweight

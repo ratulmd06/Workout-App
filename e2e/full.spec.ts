@@ -26,16 +26,16 @@ test("builds a workout with a superset, schedules it and starts it", async ({ pa
   await page.getByRole("button", { name: /Workout Builder/ }).click();
   await page.getByRole("button", { name: "Build a Workout" }).click();
   await page.getByLabel("Name").fill("Hotel Gym");
-  for (const name of ["Goblet Squat", "Push-Up", "Ab Wheel Rollout"]) {
+  for (const name of ["Goblet Squat", "Push Up", "Ab Wheel Rollout"]) {
     await page.getByRole("button", { name: "Add Exercise" }).click();
     await page.getByLabel("Search exercises").fill(name);
     await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}`) }).click();
   }
   for (const box of await page.getByLabel("Superset with the one above").all()) await box.check();
-  await page.getByRole("group", { name: "Push-Up" }).getByLabel("Set 1 reps").fill("lots");
+  await page.getByRole("group", { name: "Push Up" }).getByLabel("Set 1 reps").fill("lots");
   await page.getByRole("button", { name: "Save workout" }).click();
-  await expect(page.getByRole("alert")).toContainText("Push-Up: write reps");
-  await page.getByRole("group", { name: "Push-Up" }).getByLabel("Set 1 reps").fill("15-20");
+  await expect(page.getByRole("alert")).toContainText("Push Up: write reps");
+  await page.getByRole("group", { name: "Push Up" }).getByLabel("Set 1 reps").fill("15-20");
   await fits(page);
   await page.getByRole("button", { name: "Save workout" }).click();
   await page.getByText("Hotel Gym").click();
@@ -51,12 +51,12 @@ test("builds a workout with a superset, schedules it and starts it", async ({ pa
   await page.getByRole("button", { name: "Start Workout" }).first().click();
   await expect(page.getByRole("heading", { name: "Hotel Gym" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Options for Push-Up" }).click();
+  await page.getByRole("button", { name: "Options for Push Up" }).click();
   await page.getByRole("button", { name: /^Notes/ }).click();
   await page.getByLabel("Note", { exact: true }).fill("Feet on the bench");
   await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Note: Feet on the bench")).toBeVisible();
-  await page.getByRole("button", { name: "Options for Push-Up" }).click();
+  await page.getByRole("button", { name: "Options for Push Up" }).click();
   await page.getByRole("button", { name: /^Swap Exercise/ }).click();
   await page.getByLabel("Search exercises").fill("dip");
   await page.getByRole("dialog").getByRole("button", { name: /^Dip/ }).click();
@@ -206,7 +206,7 @@ test("finds an on-demand workout, keeps it as a favorite and holds a timed set",
   await page.getByRole("button", { name: "Favorites" }).click();
   await page.getByRole("button", { name: /^Hotel Room Circuit ★/ }).click();
   await page.getByRole("button", { name: "Start Workout" }).click();
-  const card = page.getByRole("region", { name: "Push-Up" });
+  const card = page.getByRole("region", { name: "Push Up" });
   await card.getByRole("button", { name: "Start the 40 second timer" }).first().click();
   await expect(page.getByRole("timer")).toHaveText(/^0:(40|39)$/);
   await card.getByRole("button", { name: "Set 1 done" }).click();

@@ -611,7 +611,7 @@ Pull: Bring the rope toward your face with your elbows wide, and pull its ends a
 Return: Let your arms go back up slowly until they are straight.
 Watch out for: Keep your lower back on the bench and your shoulders away from your ears.
 # spider_curl
-Set up: Set a bench to about 45 degrees and lie on it chest down, with a dumbbell in each hand.
+Set up: Set a bench to about 35 degrees and lie on it chest down, with a dumbbell in each hand.
 Get ready: Let your arms hang straight down, palms facing forward.
 Curl: Bend your elbows and bring the dumbbells up without moving your upper arms. Squeeze your biceps.
 Lower: Let them down slowly until your arms are straight.
