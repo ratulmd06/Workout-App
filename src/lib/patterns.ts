@@ -307,10 +307,11 @@ const PATTERNS: Record<string, Pattern> = {
     return { view: high ? 25 : 60, frames: [pose(base, { grip: reach(body, sag(high ? 62 : -8), 0.22, 0.63), thumb, pole }), pose(base, { grip: high ? spot(body, 0.27, 0.42, 0.2) : spot(body, 0.21, 0.25, 0.14), thumb, pole })], build(g) { g.stool(-0.02, SEAT); chestPad(g, 0.3, 0.75); if (high) levers(g, [0.46, 1.95, 0.75], -0.55); else levers(g, [0.46, 0.25, 0.95]); if (high) g.roller([0, 0.7, 0.34], 0.5, 0.05); } };
   },
   pullover(o) {
-    const across = o.has("across"), { base: flat, bench } = lying(across ? 0 : o.number(0));
+    const across = o.has("across"), tilt = o.number(0), { base: flat, bench } = lying(across ? 0 : tilt);
     const base: Base = across ? { hips: [0, 0.42, 0.42], lean: -100, chest: -90, look: -84, leg: { at: [0.17, 0.093, 0.78], out: 14 } } : flat;
-    const arm = (a: number, b: number): Arm => ({ up: sag(a, 0.14), fore: sag(b, -0.3), palm: sag(b), fingers: [-0.8, Math.sin((b - 90) * rad) * -0.55, Math.cos((b - 90) * rad) * -0.55], curl: 0.22 });
-    return { lowerFirst: true, view: 60, frames: [pose(base, arm(86, 92)), pose(base, arm(158, 172))], build(g) { if (across) { g.pad([0.42, -0.14], [0.42, 0.18], 1.15, 0.08); g.both((s) => { g.rod([s * 0.45, 0.4, 0.02], [s * 0.45, 0.03, 0.02], 0.028); g.box([0.06, 0.04, 0.4], [s * 0.45, 0.02, 0.02]); }); } else bench(g); g.cupped(0.13); } };
+    // The hands stay under the top end, so the dumbbell keeps hanging down between them.
+    const arm = (a: number, b: number, c: number): Arm => ({ up: sag(a, 0.14), fore: sag(b, -0.3), palm: sag(c), fingers: [-0.8, Math.sin((c - 90) * rad) * -0.55, Math.cos((c - 90) * rad) * -0.55], curl: 0.22 });
+    return { lowerFirst: true, view: tilt < 0 && !across ? 125 : 60, frames: [pose(base, arm(86, 100, 94)), pose(base, tilt < 0 && !across ? arm(192, 222, 140) : arm(168, 196, 132))], build(g) { if (across) { g.pad([0.42, -0.14], [0.42, 0.18], 1.15, 0.08); g.both((s) => { g.rod([s * 0.45, 0.4, 0.02], [s * 0.45, 0.03, 0.02], 0.028); g.box([0.06, 0.04, 0.4], [s * 0.45, 0.02, 0.02]); }); } else bench(g); g.cupped(-0.05); } };
   },
   straightPulldown() {
     const base = hinge(48, 0.16), from: V3 = [0, 2.1, 1.0];
@@ -376,10 +377,10 @@ const PATTERNS: Record<string, Pattern> = {
     const cabled = o.has("cable"), one = o.has("one"), cup = !cabled && !one && !o.has("ez");
     const roll = twist(cabled || one ? 90 : 160), x = one ? -0.25 : -0.22;
     const hold = (b: number): Partial<Arm> => (cup ? { palm: sag(b), fingers: [-0.8, -0.55 * Math.sin((b - 90) * rad), -0.55 * Math.cos((b - 90) * rad)], curl: 0.22, roll: undefined } : roll);
-    const top: Arm = { up: [0.12, 1, 0.1], fore: [cup ? -0.42 : x, 1, 0.02], ...hold(90) }, low: Arm = { up: [0.16, 1, 0.16], fore: [cup ? -0.42 : x, -0.72, -0.8], ...hold(228) };
+    const top: Arm = { up: [0.12, 1, 0.1], fore: [cup ? -0.42 : x, 1, 0.02], ...hold(90) }, low: Arm = { up: [0.16, 1, 0.16], fore: [cup ? -0.42 : x, -0.72, -0.8], ...hold(150) };
     const armR: Arm | undefined = one ? { grip: [0.17, 0.66, 0.2], fingers: AHEAD, palm: DOWN, curl: 0.2, pole: [1, 0, -0.5] } : undefined;
     if (cabled) { const from: V3 = [0, 1.05, -1.05]; return { view: 28, frames: [pose(STAGGER, low), pose(STAGGER, top)], build(g) { g.tower(0, -1.05, 1.05); g.rope(from); } }; }
-    return { lowerFirst: true, view: o.has("sit") ? 35 : 22, frames: [pose(base, top, { armR }), pose(base, low, { armR })], build(g) { seat(g); if (one) g.dumbbells("left"); else if (cup) g.cupped(0.13); else g.ezBar(true); } };
+    return { lowerFirst: true, view: o.has("sit") ? 35 : 22, frames: [pose(base, top, { armR }), pose(base, low, { armR })], build(g) { seat(g); if (one) g.dumbbells("left"); else if (cup) g.cupped(-0.05); else g.ezBar(true); } };
   },
   forwardExt() {
     const base: Base = { ...STAGGER, hips: [0, 0.93, -0.06], lean: 38, chest: 42, look: 30, leg: { at: [0.11, 0.093, 0.3], out: 5 }, legR: { at: [0.11, 0.13, -0.42], pitch: 20, out: 8 } };

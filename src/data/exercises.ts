@@ -7,7 +7,7 @@ export interface Exercise { id: string; name: string; primary: string; secondary
 const TABLE = `
 bench|Barbell Bench Press|Chest|Triceps,Shoulders|Barbell
 incline_bench|Incline Barbell Press|Chest|Shoulders,Triceps|Barbell
-close_bench|Close-Grip Bench Press|Triceps|Chest,Shoulders|Barbell
+close_bench|Close-Grip Barbell Bench Press|Triceps|Chest,Shoulders|Barbell
 pause_bench|Paused Bench Press|Chest|Triceps,Shoulders|Barbell
 db_bench|Dumbbell Bench Press|Chest|Triceps,Shoulders|Dumbbell
 incline_db|Incline Dumbbell Press|Chest|Shoulders,Triceps|Dumbbell
@@ -48,7 +48,7 @@ upright_row|Cable Upright Row|Shoulders|Traps|Cable
 pushdown|Triceps Pushdown|Triceps||Cable
 rope_ext|Overhead Rope Extension|Triceps||Cable
 skull|EZ-Bar Skull Crusher|Triceps||Barbell
-db_ext|Overhead Dumbbell Extension|Triceps||Dumbbell
+db_ext|Seated Dumbbell Overhead Triceps Extension|Triceps||Dumbbell
 bench_dip|Bench Dip|Triceps|Chest|Bodyweight
 curl|EZ-Bar Curl|Biceps|Forearms|Barbell
 db_curl|Dumbbell Curl|Biceps|Forearms|Dumbbell
@@ -113,10 +113,10 @@ sissy|Sissy Squat|Quads||Bodyweight
 single_press|Single-Leg Press|Quads|Glutes|Machine
 single_curl|Standing Single-Leg Curl|Hamstrings||Machine
 donkey_calf|Donkey Calf Raise|Calves||Machine
-smith_incline|Smith Machine Incline Press|Chest|Shoulders,Triceps|Machine
-incline_pullover|Incline Dumbbell Pullover|Chest|Back|Dumbbell
-arnold_press|Seated Arnold Press|Shoulders|Triceps|Dumbbell
-arm_pushdown|Single-Arm Cable Pushdown|Triceps||Cable
+smith_incline|Incline Smith Machine Bench Press|Chest|Shoulders,Triceps|Machine
+incline_pullover|15° Decline Dumbbell Pullover|Back|Chest,Triceps|Dumbbell
+arnold_press|Seated Dumbbell Arnold Press|Shoulders|Triceps|Dumbbell
+arm_pushdown|Single-Arm Cable Triceps Pushdown|Triceps||Cable
 `;
 
 export const EXERCISES: Exercise[] = TABLE.trim().split("\n").map((line) => {

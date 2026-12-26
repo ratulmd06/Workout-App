@@ -89,7 +89,7 @@ Lower: Bend your elbows, slightly tucked, until your chest is just above the flo
 Push up: Press the floor away until your arms are straight.
 Watch out for: Don't let your hips sag or your head drop.
 # pullover
-Set up: Lie flat on a bench and hold one dumbbell over your chest, with both palms under its upper end.
+Set up: Lie flat on a bench and hold one dumbbell over your chest, with both palms under its top end so it hangs down between your hands.
 Get ready: Plant your feet, keep your ribs down and put a slight bend in your elbows.
 Lower: Bring the dumbbell back behind your head slowly until you feel a stretch.
 Pull: Bring it back over your chest in the same curve.
@@ -263,7 +263,7 @@ Lower: Bend only your elbows and bring the bar down slowly to just behind the to
 Extend: Straighten your arms and squeeze your triceps.
 Watch out for: Don't let your elbows flare out. Go light, since the bar passes your face.
 # db_ext
-Set up: Sit tall and hold one dumbbell overhead, with both palms under its upper end.
+Set up: Sit tall and hold one dumbbell overhead, with both palms under its top end so it hangs down between your hands.
 Get ready: Tighten your stomach and point your elbows forward and up.
 Lower: Bend your elbows and bring the dumbbell down slowly behind your head until your triceps stretch.
 Extend: Straighten your arms overhead.
@@ -347,7 +347,7 @@ Go down: Push your hips back and sit down slowly until you touch the box, still 
 Come up: Push the floor away and stand up without rocking.
 Watch out for: Don't drop onto the box or relax on it.
 # goblet
-Set up: Hold one dumbbell upright against your chest, with both palms under its upper end.
+Set up: Hold one dumbbell upright against your chest, with both palms under its top end so it hangs down between your hands.
 Get ready: Stand with your feet about shoulder-width, toes slightly out, and tuck your elbows in.
 Go down: Sit down between your knees slowly, with your chest up, until your thighs are level with the floor or lower.
 Come up: Push through your whole foot and stand up.
@@ -659,11 +659,11 @@ Lower: Bring the bar down slowly to your upper chest.
 Press: Push up until your arms are almost straight.
 Watch out for: Set the safety stops, and don't bounce the bar off your chest.
 # incline_pullover
-Set up: Set a bench to about 25 degrees. Lie back and hold one dumbbell over your chest, with both palms under its upper end.
-Get ready: Plant your feet, keep your ribs down and bend your elbows slightly.
-Lower: Bring the dumbbell back over your head slowly until you feel a stretch.
+Set up: Set a bench to a slight decline of about 15 degrees and hook your feet under the pads. Hold one dumbbell over your chest with both hands under its top end, so it hangs down between your palms.
+Get ready: Keep your ribs down and put a slight bend in your elbows.
+Lower: Bring the dumbbell back past your head in an arc, slowly, until your lats stretch and it is close to the floor.
 Pull: Bring it back over your chest in the same curve.
-Watch out for: Don't bend your elbows more on the way down or arch your back.
+Watch out for: Hold the dumbbell firmly with your thumbs around the handle, and don't bend your elbows more on the way down.
 # arnold_press
 Set up: Sit against an upright bench and hold the dumbbells in front of your shoulders, palms facing you.
 Get ready: Tighten your stomach and keep your feet flat.

@@ -187,6 +187,8 @@ function SetLine({ db, set, number, suggested, unloaded, onRecord }:
   const [weight, setWeight] = useState(set.weight?.toString() ?? "");
   const [reps, setReps] = useState(set.reps?.toString() ?? "");
   const [error, setError] = useState("");
+  // The last good numbers. The row itself arrives a moment after it is saved, too late when someone goes straight to the next field.
+  const right = useRef({ weight: set.weight, reps: set.reps });
   const done = set.done_at !== null;
   const timed = isTimed(set.target);
   const hint = suggested !== null && set.set_type !== "WRM" ? String(suggested) : unloaded ? "0" : "";
@@ -196,14 +198,20 @@ function SetLine({ db, set, number, suggested, unloaded, onRecord }:
       // A logged set only takes complete numbers, so a half-typed one never replaces it.
       const [w, r] = key === "weight" ? [parse(text), parse(reps)] : [parse(weight), parse(text)];
       if (w === null || r === null) return;
-      correctSet(db, set.id, r, w).then(() => setError(""), (e) => setError(saveProblem(e) ?? (e as Error).message));
+      const before = right.current;
+      right.current = { weight: w, reps: r };
+      correctSet(db, set.id, r, w).then(() => setError(""), (e) => { right.current = before; setError(saveProblem(e) ?? (e as Error).message); });
       return;
     }
     const n = parse(text);
     if (n === null || Number.isFinite(n)) void editSet(db, set.id, { [key]: n });
   };
   /** Leaving a field of a logged set empty or wrong brings back what is saved. */
-  const settle = () => { if (done) { setWeight(String(set.weight)); setReps(String(set.reps)); setError(""); } };
+  const settle = () => {
+    const { weight: w, reps: r } = right.current;
+    if (!done || w === null || r === null || (parse(weight) === w && parse(reps) === r)) return;
+    setWeight(String(w)); setReps(String(r)); setError("");
+  };
   const tick = async () => {
     setError("");
     openAudio();
@@ -213,6 +221,7 @@ function SetLine({ db, set, number, suggested, unloaded, onRecord }:
       const r = parse(reps || set.target.replace("s", "").split("-").at(-1)!);
       if (w === null) { setError("Enter a weight. Use 0 for bodyweight"); return; }
       onRecord(await tickSet(db, set.id, r!, w));
+      right.current = { weight: w, reps: r };
       setWeight(String(w)); setReps(String(r));
     } catch (e) { setError(saveProblem(e) ?? (e as Error).message); }
   };

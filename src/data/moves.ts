@@ -113,7 +113,7 @@ single_press|legPress one
 single_curl|legCurl stand
 donkey_calf|calf donkey
 smith_incline|bench 30 bar smith
-incline_pullover|pullover 25
+incline_pullover|pullover -15
 arnold_press|arnold sit
 arm_pushdown|pushdown one
 `;
