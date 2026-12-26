@@ -6,7 +6,7 @@ import { LocalDb } from "./db";
 import { active, discardWorkout, editSet, finishWorkout, history, markOff, moveRest, type Plan, type Rest, restLeft, startWorkout, tickSet, untickSet } from "./session";
 import { all, between, onDay, type Rec, remove, save, setSetting, setting } from "./records";
 import { finishedInPlan, noteFinishedProgram } from "./plan";
-import { addSet, deleteWorkout, rearrange, removeSet, swapExercise } from "./session";
+import { addSet, correctSet, deleteWorkout, rearrange, removeSet, swapExercise } from "./session";
 import { makeBackup, restoreBackup } from "./backup";
 import { findDraft, resumeDraft, saveDraft } from "./draft";
 import { goodRecord } from "./check";
@@ -112,6 +112,36 @@ describe("logging", () => {
     const { id } = await logged();
     await finishWorkout(db, id);
     await expect(discardWorkout(db, id)).rejects.toThrow();
+  });
+});
+
+describe("correcting a logged set", () => {
+  it("changes the numbers in an open workout and keeps the set logged", async () => {
+    const { sets } = await logged();
+    const before = await db.sets.get(sets[1].id);
+    await correctSet(db, sets[1].id, 6, 105.5);
+    expect(await db.sets.get(sets[1].id)).toMatchObject({ reps: 6, weight: 105.5, done_at: before!.done_at });
+    expect((await history(db, "incline_db")).at(-1)).toMatchObject({ reps: 6, weight: 105.5 });
+  });
+  it("changes a set in an old workout, on every phone, and touches nothing else", async () => {
+    const { id, sets } = await logged();
+    await finishWorkout(db, id);
+    await sync(db, cloud);
+    const others = [...cloud.sets.values()].filter((s) => s.id !== sets[1].id).map((s) => ({ ...s }));
+    await correctSet(db, sets[1].id, 5, 90);
+    await sync(db, cloud);
+    expect(cloud.sets.get(sets[1].id)).toMatchObject({ reps: 5, weight: 90, deleted: false });
+    expect([...cloud.sets.values()].filter((s) => s.id !== sets[1].id)).toEqual(others);
+    const phone = new LocalDb(`t${n++}`);
+    await sync(phone, cloud);
+    expect(await phone.sets.get(sets[1].id)).toMatchObject({ reps: 5, weight: 90 });
+  });
+  it("keeps what was saved when the new numbers are impossible", async () => {
+    const { sets } = await logged();
+    await expect(correctSet(db, sets[0].id, 1.5, 100)).rejects.toThrow("whole number");
+    await expect(correctSet(db, sets[0].id, NaN, 100)).rejects.toThrow("whole number");
+    await expect(correctSet(db, sets[0].id, 8, 9000)).rejects.toThrow("between 0 and 5000");
+    expect(await db.sets.get(sets[0].id)).toMatchObject({ reps: 8, weight: 100 });
   });
 });
 

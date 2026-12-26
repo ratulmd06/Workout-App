@@ -54,6 +54,23 @@ export async function editSet(db: LocalDb, id: string, patch: { reps?: number | 
   await db.sets.update(id, { ...patch, updated_at: stamp(), dirty: 1 });
 }
 
+/** What the database accepts for a logged set. */
+function checkLift(reps: number, weight: number) {
+  if (!Number.isInteger(reps) || reps < 0 || reps > 1000) throw new Error("Reps must be a whole number up to 1000");
+  if (!Number.isFinite(weight) || weight < 0 || weight > 5000) throw new Error("Weight must be between 0 and 5000");
+}
+
+/** Corrects a set that is already logged, in the open workout or in an old one. It stays logged, at the same time. */
+export async function correctSet(db: LocalDb, id: string, reps: number, weight: number) {
+  checkLift(reps, weight);
+  await db.transaction("rw", db.sets, async () => {
+    const set = await db.sets.get(id);
+    if (!set || set.deleted) throw new Error("That set is gone");
+    if (set.reps === reps && set.weight === weight) return;
+    await db.sets.update(id, { reps, weight, updated_at: editTime(set.updated_at), dirty: 1 });
+  });
+}
+
 /** Lifts already logged for an exercise, without warm-ups and holds for time. */
 export async function history(db: LocalDb, exerciseId: string): Promise<(Lift & { id: string; done_at: string })[]> {
   // Read first, then filter: a filter inside the database goes row by row, which is slow after a few years.
@@ -67,8 +84,7 @@ export async function history(db: LocalDb, exerciseId: string): Promise<(Lift & 
 }
 
 export async function tickSet(db: LocalDb, id: string, reps: number, weight: number, now = Date.now()): Promise<string[]> {
-  if (!Number.isInteger(reps) || reps < 0 || reps > 1000) throw new Error("Reps must be a whole number up to 1000");
-  if (!Number.isFinite(weight) || weight < 0 || weight > 5000) throw new Error("Weight must be between 0 and 5000");
+  checkLift(reps, weight);
   const set = await db.sets.get(id);
   if (!set) throw new Error("That set is gone");
   // Saved before anything else. Looking up records reads years of sets, and the app may be closed meanwhile.

@@ -6,7 +6,7 @@ import { toUnit, type Unit } from "../lib/metrics";
 import { setting } from "../lib/records";
 import { groupSeries } from "../lib/series";
 import { isTimed, SET_HELP } from "../data/programs";
-import { addExercise, addSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, rearrange, removeSet, swapExercise, type Rest, restLeft, setName, startHold, tickSet, untickSet } from "../lib/session";
+import { addExercise, addSet, correctSet, discardWorkout, editSet, finishWorkout, history, moveRest, noteOn, rearrange, removeSet, swapExercise, type Rest, restLeft, setName, startHold, tickSet, untickSet } from "../lib/session";
 import { HowTo, Steps, Targets } from "./bits";
 import { PickExercise } from "./Builder";
 import { saveProblem } from "../lib/problem";
@@ -192,9 +192,18 @@ function SetLine({ db, set, number, suggested, unloaded, onRecord }:
   const hint = suggested !== null && set.set_type !== "WRM" ? String(suggested) : unloaded ? "0" : "";
   const save = (key: "weight" | "reps", text: string) => {
     (key === "weight" ? setWeight : setReps)(text);
+    if (done) {
+      // A logged set only takes complete numbers, so a half-typed one never replaces it.
+      const [w, r] = key === "weight" ? [parse(text), parse(reps)] : [parse(weight), parse(text)];
+      if (w === null || r === null) return;
+      correctSet(db, set.id, r, w).then(() => setError(""), (e) => setError(saveProblem(e) ?? (e as Error).message));
+      return;
+    }
     const n = parse(text);
     if (n === null || Number.isFinite(n)) void editSet(db, set.id, { [key]: n });
   };
+  /** Leaving a field of a logged set empty or wrong brings back what is saved. */
+  const settle = () => { if (done) { setWeight(String(set.weight)); setReps(String(set.reps)); setError(""); } };
   const tick = async () => {
     setError("");
     openAudio();
@@ -210,8 +219,8 @@ function SetLine({ db, set, number, suggested, unloaded, onRecord }:
   return (
     <li className={done ? "done" : ""}>
       <span className="num">{number}<small>{setName(set)}</small></span>
-      <label><span>{set.unit}</span><input inputMode="decimal" aria-label={`Set ${number} weight`} disabled={done} placeholder={hint || "0"} value={weight} onChange={(e) => save("weight", e.target.value)} /></label>
-      <label><span>{timed ? "sec" : "reps"}</span><input inputMode="numeric" aria-label={`Set ${number} ${timed ? "seconds" : "reps"}`} disabled={done} placeholder={set.target} value={reps} onChange={(e) => save("reps", e.target.value)} /></label>
+      <label><span>{set.unit}</span><input inputMode="decimal" aria-label={`Set ${number} weight`} placeholder={hint || "0"} value={weight} onChange={(e) => save("weight", e.target.value)} onBlur={settle} /></label>
+      <label><span>{timed ? "sec" : "reps"}</span><input inputMode="numeric" aria-label={`Set ${number} ${timed ? "seconds" : "reps"}`} placeholder={set.target} value={reps} onChange={(e) => save("reps", e.target.value)} onBlur={settle} /></label>
       {timed && !done && <button className="hold" onClick={() => { openAudio(); void startHold(db, parse(reps || set.target.replace("s", "").split("-").at(-1)!) ?? 0); }}>Start the {set.target.replace("s", "")} second timer</button>}
       <button className="tick" aria-label={`Set ${number} done`} aria-pressed={done} onClick={tick}>✓</button>
       {error && <p role="alert" className="error">{error}</p>}
