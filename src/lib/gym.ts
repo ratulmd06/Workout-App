@@ -134,9 +134,10 @@ export function buildGym() {
     });
   }
   /** Two single handles, joined to the cable. */
-  function handles(from: V3, which: "both" | "left" = "both") {
+  function handles(from: V3, which: "both" | "left" | "right" = "both") {
     const one = (s: 1 | -1) => { handleAt(s); const h = (b: Body) => side(b, s); const tip = (b: Body) => h(b).grip.clone().addScaledVector(v(from).sub(h(b).grip).normalize(), 0.12); both((e) => rod((b) => h(b).grip.clone().addScaledVector(h(b).thumb, e * 0.06), tip, 0.007, rubber)); cable(from, tip); };
-    one(1); if (which === "both") one(-1);
+    if (which !== "right") one(1);
+    if (which !== "left") one(-1);
   }
   /** A pair of parallel grips close together. */
   function vGrip(from: V3) {
